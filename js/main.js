@@ -302,7 +302,7 @@ function buildCards(b) {
   for (const u of b.units.filter(u => u.team === 'a')) {
     const sk = h('button', { class: 'sk', onclick: () => { if (u.dead) return; if (u.cdS <= 0) { u.manual = true; } else toast('스킬 재사용 대기 중'); } }, h('i'), h('span', {}, u.sk.n));
     const modeT = h('span', { class: 'mode' }, { auto: '자동', manual: '수동', hold: '보류' }[u.macro.skill]);
-    const hp = h('div', { class: 'hp' }, h('i')); const card = h('div', { class: 'uc' }, modeT, spriteThumb(u.sprite, 44), h('div', {}, u.ko + ' Lv' + u.lv), hp, sk); cardsEl.append(card); battleRun.cards.push({ u, card, hp: hp.firstChild, sk, skI: sk.firstChild });
+    const hp = h('div', { class: 'hp' }, h('i')); const card = h('div', { class: 'uc' }, modeT, spriteThumb(u.sprite, 44), h('div', { class: 'un' }, u.ko + ' Lv' + u.lv), hp, sk); cardsEl.append(card); battleRun.cards.push({ u, card, hp: hp.firstChild, sk, skI: sk.firstChild });
   }
 }
 function updCards() {
