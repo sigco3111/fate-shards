@@ -133,6 +133,8 @@ export class Battle {
     if (u.spawnT > 0) { u.spawnT -= dt; return; }
     if (u.life) { u.life -= dt; if (u.life <= 0) { this.kill(u, null, true); return; } }
     if (u.tr && u.tr.length && u.team === 'e') {
+      if (u.tr.includes('enrage') && !u.enr && u.hp < u.maxhp * 0.35) { u.enr = 1; u.atk *= 1.5; u.mag *= 1.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: '분노!', c: '#ff7a5a', ox: 0 }); this.pfx('status-rage', u.x, u.y, 1, null); }
+      if (u.tr.includes('charge')) { if (u.chg == null) { u.chg = 2.5; u.mv0 = u.mv; u.mv *= 2.2; } else if (u.chg > 0 && (u.chg -= dt) <= 0) u.mv = u.mv0; }
       if (u.tr.includes('regen') && u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt);
       if (u.hidden && this.allies.some(a => dist(a, u) <= 2.4)) { u.hidden = false; this.pfx('arcane-blink-in', u.x, u.y, 0.7, null); this.pop.push({ x: u.x, y: u.y, t: 0, txt: '은신 해제', c: '#ffd0ff', ox: 0 }); }
       if (u.tr.includes('summoner') && (u.sumT -= dt) <= 0 && this.allies.length) { u.sumT = 11; this.summonFor(u); }

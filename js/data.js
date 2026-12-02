@@ -60,7 +60,7 @@ export const CLASSES = [
 ];
 export const CLS = Object.fromEntries(CLASSES.map(c => [c.id, c]));
 // 적: 보병형 템플릿 (hp, atk, def, aspd, rng, mv)
-export const TRAIT_KO = { stealth: '은신', magnull: '마법 무효', reflect: '마법 반사', summoner: '소환', revive: '부활', regen: '재생', aoe: '광역 공격', poison: '독', armored: '중갑' };
+export const TRAIT_KO = { stealth: '은신', magnull: '마법 무효', reflect: '마법 반사', summoner: '소환', revive: '부활', regen: '재생', aoe: '광역 공격', poison: '독', armored: '중갑', enrage: '분노', charge: '돌진' };
 export const ENEMY = {
  // 특성 변종 (기존 스프라이트 재사용, 화면에 특성 표시)
  shade:{ko:'그림자',spr:'ghost',hp:90,atk:15,def:1,aspd:1.1,rng:1.5,mv:2.0,fly:1,tr:['stealth']},
@@ -76,18 +76,18 @@ export const ENEMY = {
  lava_slime:{ko:'용암 슬라임',spr:'slime_red',hp:120,atk:14,def:2,aspd:1.3,rng:1.5,mv:1.1,tr:['regen','aoe']},
  bone_lord:{ko:'해골 대장',spr:'skeleton',hp:200,atk:19,def:7,aspd:1.0,rng:1.5,mv:1.5,tr:['revive','summoner']},
  rat:{ko:'들쥐',hp:60,atk:9,def:0,aspd:0.8,rng:1.5,mv:2.2},
- bat:{ko:'박쥐',hp:50,atk:10,def:0,aspd:0.9,rng:1.5,mv:2.4,fly:1},
+ bat:{ko:'박쥐',hp:50,atk:10,def:0,aspd:0.9,rng:1.5,mv:2.4,fly:1,tr:['charge']},
  slime_green:{ko:'초록 슬라임',hp:90,atk:9,def:1,aspd:1.3,rng:1.5,mv:1.1},
  slime_blue:{ko:'파랑 슬라임',hp:95,atk:9,def:2,aspd:1.3,rng:1.5,mv:1.1},
  slime_red:{ko:'빨강 슬라임',hp:90,atk:12,def:1,aspd:1.3,rng:1.5,mv:1.1},
  slime_purple:{ko:'보라 슬라임',hp:100,atk:11,def:3,aspd:1.3,rng:1.5,mv:1.1},
- goblin:{ko:'고블린',hp:90,atk:12,def:2,aspd:0.9,rng:1.5,mv:1.8},
- hobgoblin:{ko:'홉고블린',hp:140,atk:15,def:5,aspd:1.0,rng:1.5,mv:1.5},
- orc:{ko:'오크',hp:190,atk:17,def:6,aspd:1.1,rng:1.5,mv:1.4},
+ goblin:{ko:'고블린',hp:90,atk:12,def:2,aspd:0.9,rng:1.5,mv:1.8,tr:['charge']},
+ hobgoblin:{ko:'홉고블린',hp:140,atk:15,def:5,aspd:1.0,rng:1.5,mv:1.5,tr:['enrage']},
+ orc:{ko:'오크',hp:190,atk:17,def:6,aspd:1.1,rng:1.5,mv:1.4,tr:['enrage']},
  skeleton:{ko:'해골병',hp:110,atk:14,def:3,aspd:1.0,rng:1.5,mv:1.5},
  spider:{ko:'거미',hp:100,atk:13,def:2,aspd:0.8,rng:1.5,mv:2.0},
  scorpion:{ko:'전갈',hp:115,atk:15,def:5,aspd:1.0,rng:1.5,mv:1.7},
- scorpion_red:{ko:'붉은 전갈',hp:125,atk:17,def:5,aspd:1.0,rng:1.5,mv:1.7},
+ scorpion_red:{ko:'붉은 전갈',hp:125,atk:17,def:5,aspd:1.0,rng:1.5,mv:1.7,tr:['charge']},
  mushroom_red:{ko:'붉은 버섯',hp:95,atk:12,def:2,aspd:1.4,rng:3,mv:1.0,proj:'spore'},
  mushroom_blue:{ko:'푸른 버섯',hp:95,atk:12,def:2,aspd:1.4,rng:3,mv:1.0,proj:'frost'},
  mushroom_purple:{ko:'보라 버섯',hp:100,atk:13,def:2,aspd:1.4,rng:3,mv:1.0,proj:'dark'},
@@ -103,7 +103,7 @@ export const ENEMY = {
  golem_magma:{ko:'용암 골렘',hp:420,atk:24,def:14,aspd:1.5,rng:1.5,mv:0.9},
  orc_chieftain:{ko:'오크 족장',hp:300,atk:22,def:8,aspd:1.1,rng:1.5,mv:1.5},
  dark_knight:{ko:'흑기사',hp:320,atk:23,def:12,aspd:1.0,rng:1.5,mv:1.6},
- trex:{ko:'티라노',hp:380,atk:26,def:8,aspd:1.3,rng:1.8,mv:1.5},
+ trex:{ko:'티라노',hp:380,atk:26,def:8,aspd:1.3,rng:1.8,mv:1.5,tr:['enrage']},
 };
 // 지역 14개. pool: 일반 적, boss: 8번째 스테이지 보스
 export const REGIONS = [
