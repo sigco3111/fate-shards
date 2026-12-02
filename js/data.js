@@ -134,7 +134,7 @@ export const lvCost = lv => Math.round(14 * Math.pow(lv, 1.4));
 export const power = (r, s) => r * STAGES_PER_REGION + s;
 export const ENEMY_HPX = globalThis.HPX ?? 1.15, ENEMY_ATX = globalThis.ATX ?? 1.10; // 12/3 07:15 사용자 요청: 전체 적 HP +15%, 공격력 +10%(현재 값 위에 곱)
 export const enemyMult = p => ENEMY_HPX * (1 + 0.06 * p + 0.00012 * p * p) * (1 + (globalThis.DIFF ?? 0.5) * Math.min(1, (p + 4) / 24) * Math.max(0, 1 - p / 90)) * (1 + (globalThis.HPL ?? 0) * Math.max(0, Math.min(8, p - 103)) / 8); // 초중반 난이도 보정(19:57)
-export const enemyAtkMult = p => enemyMult(p) / ENEMY_HPX * ENEMY_ATX * (1 + (globalThis.EA ?? 0.08) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.55) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
+export const enemyAtkMult = p => enemyMult(p) / ENEMY_HPX * ENEMY_ATX * (1 + (globalThis.EA ?? 0.08) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.45) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
 export const stageReward = (p, first, nW = 3) => { const K = globalThis.RWD ?? 1, w = Math.max(1, nW / 3), f = 1 - (0.03 + 0.25 * Math.min(1, p / 90)) * K; return Math.round((60 + 26 * p) * (first ? 2.2 - 0.1 * K : 1) * Math.pow(w, 1 - 0.2 * K) * f); }; // RWD=K: 오드 감소 강도(12/3 05:55 사용자 요청), 0=원래값
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
 // 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
