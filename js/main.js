@@ -117,7 +117,7 @@ function renderUnits() {
 }
 
 // ───────── 전투
-let cmdEl, bscr, bcv, br, hudT, hudW, banner, cardsEl, resultEl;
+let eBar, cmdEl, bscr, bcv, br, hudT, hudW, banner, cardsEl, resultEl;
 function buildBattle() {
   bcv = h('canvas', { class: 'board', style: 'border-radius:0' });
   hudT = h('div', { class: 't' }, ''); hudW = h('div', { class: 'w' }, '');
@@ -125,8 +125,8 @@ function buildBattle() {
   const sp = [1, 2, 3].map(k => h('button', { 'data-sp': k, onclick: () => { G.speed = k; updSpeed(); persist(); } }, 'x' + k));
   const rep = h('button', { id: 'rep', onclick: () => { G.repeat = !G.repeat; updSpeed(); persist(); } }, '반복');
   const hud = h('div', { class: 'hud' }, hudT, hudW, sp, rep, h('button', { onclick: () => { if (battleRun && !battleRun.b.result) { battleRun.b.result = 'lose'; battleRun.quit = true; } } }, '포기'));
-  cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { id: 'gd', onclick: () => { G.guides = G.guides === false; br.guides = G.guides; $('#gd', bscr).classList.toggle('on', G.guides !== false); persist(); } }, '가이드'), h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '전체 스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '집중 해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리 유지')); resultEl = h('div', { id: 'result', class: 'hidden' });
-  bscr = h('div', { id: 'battle', class: 'screen hidden' }, hud, h('div', { id: 'bwrap' }, bcv, banner), cmdEl, cardsEl, resultEl); app.append(bscr);
+  eBar = h('div', { class: 'ebar' }, h('i'), h('span')); cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { id: 'gd', onclick: () => { G.guides = G.guides === false; br.guides = G.guides; $('#gd', bscr).classList.toggle('on', G.guides !== false); persist(); } }, '가이드'), h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '전체 스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '집중 해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리 유지')); resultEl = h('div', { id: 'result', class: 'hidden' });
+  bscr = h('div', { id: 'battle', class: 'screen hidden' }, hud, h('div', { id: 'bwrap' }, bcv, banner), eBar, cmdEl, cardsEl, resultEl); app.append(bscr);
   br = new Renderer(bcv); br.guides = G.guides !== false;
   bcv.addEventListener('pointerdown', ev => { if (!battleRun) return; const r = bcv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * CW, py = (ev.clientY - r.top) / r.height * CH; const [x, y] = br.tileAt(px, py);
     const e = battleRun.b.enemies.filter(u => Math.abs(u.x - x) <= 1 && Math.abs(u.y - y) <= 1).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
@@ -137,7 +137,7 @@ function setStance(st) { if (!battleRun) return; for (const u of battleRun.b.all
 function updSpeed() { br.guides = G.guides !== false; $('#gd', bscr).classList.toggle('on', G.guides !== false); for (const b of bscr.querySelectorAll('[data-sp]')) b.classList.toggle('on', +b.dataset.sp === G.speed); $('#rep', bscr).classList.toggle('on', G.repeat); }
 function startStage(r, s) {
   if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
-  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id], f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null));
+  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null));
   const b = new Battle(allies, info, { seed: Date.now() & 0xffff });
   battleRun = { b, r, s, rewarded: false, startedAt: performance.now() }; show('battle'); resultEl.classList.add('hidden'); br.resize(); br.setTheme(REGIONS[r].th, r * 8 + s + 1); updSpeed();
   hudT.textContent = `지역 ${r + 1}-${s + 1} · ${REGIONS[r].ko}`; buildCards(b); stats.battles++;
@@ -175,7 +175,7 @@ function loop(ts) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
   if (battleRun && !bscr.classList.contains('hidden')) {
     const b = battleRun.b; const sp = G.speed || 1; let rem = dt * sp; while (rem > 0) { const d = Math.min(1 / 30, rem); b.update(d); rem -= d; if (b.result) break; }
-    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length} · 에테르 ${Math.floor(b.ether)}/${b.etherMax}`;
+    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`; eBar.firstChild.style.width = Math.round(b.ether / b.etherMax * 100) + '%'; eBar.lastChild.textContent = `에테르 ${Math.floor(b.ether)}/${b.etherMax}`;
     if (b.announce) { banner.textContent = b.announce.txt; banner.classList.toggle('on', b.announce.t < 1.2); } else banner.classList.remove('on');
     if (b.result && !battleRun.rewarded) { sfx(b.result === 'win' && !battleRun.quit ? 'win' : 'lose'); finish(b); }
   }

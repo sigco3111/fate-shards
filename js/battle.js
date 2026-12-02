@@ -47,7 +47,7 @@ export function buildWaves(r, s) {
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export const ETHER_GATHER = new Set(['힐러', '알케미스트', '클레릭', '프리스트']);
-export const etherCost = s => s.ec ?? Math.round(s.cd * 2.2 + (s.r ? 4 : 0) + (s.k === 'summon' ? 10 : 0));
+export const etherCost = s => s.ec ?? Math.round(s.cd * 1.5 + (s.r ? 3 : 0) + (s.k === 'summon' ? 10 : 0));
 export class Battle {
   constructor(allies, stageInfo, opts = {}) {
     this.units = allies.slice(); this.fx = []; this.proj = []; this.pop = []; this.t = 0; this.wave = -1; this.waves = stageInfo.waves; this.p = stageInfo.p; this.boss = stageInfo.boss;
@@ -81,7 +81,7 @@ export class Battle {
       this.waveDelay -= dt; if (this.waveDelay <= 0) { this.spawnWave(); this.waveDelay = 1.0; }
     }
     // 에테르: 부대 공유 자원. 기본 회복 + 에테르 모으기 패시브 보유 직업
-    { let g = 0.8; for (const a of this.allies) if (!a.summon && ETHER_GATHER.has(a.ko)) g += 0.9; this.ether = Math.min(this.etherMax, this.ether + g * dt); }
+    { let g = 1.4; for (const a of this.allies) if (!a.summon && ETHER_GATHER.has(a.ko)) g += 0.9; this.ether = Math.min(this.etherMax, this.ether + g * dt); }
     for (const u of this.units) if (!u.dead) this.tick(u, dt); else u.deadT += dt;
     this.units = this.units.filter(u => !(u.dead && u.deadT > 1.6));
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < (f.dur || 1.2));
