@@ -147,7 +147,7 @@ export function derive(def, m, lv, enemy) {
   return { isMag, atk: isMag ? base * 0.5 : base, mag: isMag ? base : base * 0.4, def: d, mdef: d * (isMag ? 1.3 : 0.6) + (def.role === '치유' || def.role === '지원' ? 2 : 0), speed, crit };
 }
 // 글로벌 쿨타임: 같은 그룹의 대형 스킬은 한 부대에서 동시에(2.5초 내) 연속 시전할 수 없음
-export const GCD_GROUPS = { '화염 폭풍': 'bigA', '포격': 'bigA', '성광': 'bigA', '연쇄 번개': 'bigA', '저격': 'bigA', '해골 소환': 'sum', '정령 소환': 'sum', '수호의 빛': 'sup', '가호': 'sup', '축복': 'sup', '왕의 호령': 'sup' };
+export const GCD_GROUPS = { '화염 폭풍': 'bigA', '포격': 'bigA', '성광': 'bigA', '연쇄 번개': 'bigA', '저격': 'bigA', '해골 소환': 'sum', '정령 소환': 'sum', '수호의 빛': 'sup', '가호': 'sup', '축복': 'sup', '왕의 호령': 'sup', '메테오': 'bigA', '신의 은총': 'sup' };
 export const GCD_TIME = 2.5;
 for (const c of CLASSES) if (GCD_GROUPS[c.sk.n]) { c.sk.g = GCD_GROUPS[c.sk.n]; c.sk.d += ' · 같은 그룹 스킬과 글로벌 쿨타임 공유'; }
 // 전직 해금 조건 (원작 클래스별 필요 레벨, 출처: steamah.com 해금 레벨표). 이 게임의 최대 레벨(99)에 맞춰 절반(올림)으로 환산.
@@ -196,10 +196,37 @@ const SK2 = {
  '로얄가드': { n:'반격 태세', k:'taunt', r:3, dur:5, shield:0.3, cd:14, fx:'pfx:status-rage', d:'주변 적 5초 도발, 보호막 30%' },
  '위자드': { n:'번개 폭풍', k:'dmg', m:2.2, r:1.6, cd:8, fx:'pfx:lightning-zap-hit', d:'범위 220% 피해' },
 };
-for (const c of CLASSES) c.sk2 = SK2[c.ko];
+const SK3 = {
+ '솔져': { n:'탐색', k:'search', cd:14, ec:6, fx:'pfx:arcane-blink-in', d:'은신한 적을 모두 드러냄' },
+ '아처': { n:'불화살', k:'dmg', m:1.8, r:1.0, cd:8, fx:'pfx:fire-fire-tornado', d:'범위 180% 피해' },
+ '스카우트': { n:'멀티 샷', k:'multi', m:0.8, hits:5, cd:9, fx:'pfx:impacts-bullet-impact', d:'적 5회 연속 사격(각 80%)' },
+ '시프': { n:'교란 작전', k:'debuff', stat:'atk', v:0.3, dur:6, r:2.5, cd:12, fx:'pfx:status-rage', d:'주변 적 공격력 -30% (6초)' },
+ '힐러': { n:'공명 모으기', k:'gather', v:24, cd:12, ec:0, fx:'pfx:holy-blessing', d:'부대 공명 +24' },
+ '워리어': { n:'분쇄', k:'debuff', stat:'def', v:0.3, dur:6, r:1.5, cd:11, fx:'pfx:melee-heavy-cleave', d:'주변 적 방어 -30% (6초)' },
+ '스나이퍼': { n:'다리 저격', k:'debuff', stat:'aspd', v:0.4, dur:6, r:0.1, cd:10, fx:'pfx:impacts-bullet-impact', d:'대상 공격 속도 -40% (6초)' },
+ '소서러': { n:'불 타일', k:'firetile', r:1.4, dur:6, cd:12, fx:'pfx:fire-fire-tornado', d:'6초간 타일 위 모두에게 피해(피아 구분 없음)' },
+ '나이트': { n:'수호 태세', k:'taunt', r:3, dur:4, shield:0.25, cd:12, fx:'pfx:status-rage', d:'주변 적 4초 도발, 보호막 25%' },
+ '닌자': { n:'연막탄', k:'debuff', stat:'atk', v:0.25, dur:5, r:2.0, cd:11, fx:'pfx:nature-poison-cloud', d:'주변 적 공격력 -25% (5초)' },
+ '알케미스트': { n:'부식액', k:'debuff', stat:'def', v:0.35, dur:7, r:1.5, cd:11, fx:'pfx:nature-poison-cloud', d:'범위 적 방어 -35% (7초)' },
+ '템플나이트': { n:'신성 갑옷', k:'buff', stat:'def', v:0.3, dur:6, cd:13, fx:'pfx:holy-blessing', d:'아군 전체 방어 +30% (6초)' },
+ '캐노니어': { n:'지뢰', k:'mine', m:2.6, r:1.5, cd:10, fx:'pfx:explosions-small-explosion', d:'적 근처에 지뢰 설치, 밟으면 범위 260% 피해' },
+ '네크로맨서': { n:'저주', k:'debuff', stat:'atk', v:0.3, dur:7, r:2.5, cd:12, fx:'pfx:arcane-magic-circle-cast', d:'범위 적 공격력 -30% (7초)' },
+ '나이트메어': { n:'공포', k:'stunaoe', m:1.0, r:2.0, stun:1.5, cd:12, fx:'pfx:melee-scythe-reap', d:'범위 100% 피해, 1.5초 기절' },
+ '어새신': { n:'독 칼날', k:'poison', m:0.7, r:0.6, ticks:6, cd:9, fx:'pfx:nature-poison-cloud', d:'대상 중독(6초간 틱 70%)' },
+ '클레릭': { n:'기도', k:'shield', all:true, m:0.12, dur:7, cd:14, fx:'pfx:holy-divine-shield', d:'아군 전체 보호막(12%)' },
+ '팔라딘': { n:'신의 방패', k:'shield', self:true, m:0.5, dur:7, cd:11, fx:'pfx:holy-divine-shield', d:'자신에게 최대 체력 50% 보호막' },
+ '마이스터': { n:'지뢰밭', k:'mine', m:2.0, r:2.0, cd:11, fx:'pfx:explosions-small-explosion', d:'적 근처에 큰 지뢰 설치(범위 200%)' },
+ '서머너': { n:'수호 정령', k:'summon', kind:'ghost', n_:2, dur:14, cd:16, fx:'pfx:arcane-portal', d:'정령 2기 소환(14초)' },
+ '홀리나이트': { n:'빛의 폭발', k:'dmg', m:2.4, r:2.0, cd:10, fx:'pfx:holy-sunburst', d:'넓은 범위 240% 피해' },
+ '섀도나이트': { n:'그림자 칼날', k:'multi', m:0.9, hits:4, near:true, cd:8, fx:'pfx:melee-dagger-flurry', d:'가까운 적 4연타(각 90%)' },
+ '프리스트': { n:'신의 은총', k:'buff', stat:'def', v:0.3, atk2:0.2, dur:8, cd:15, fx:'pfx:holy-sunburst', d:'아군 전체 방어 +30%, 공격 +20% (8초)' },
+ '로얄가드': { n:'제왕의 일격', k:'dmg', m:3.4, r:1.1, cd:11, fx:'pfx:melee-heavy-cleave', d:'범위 340% 피해' },
+ '위자드': { n:'메테오', k:'dmg', m:3.6, r:2.2, cd:14, fx:'pfx:explosions-small-explosion', d:'넓은 범위 360% 피해' },
+};
+for (const c of CLASSES) { c.sk2 = SK2[c.ko]; c.sk3 = SK3[c.ko]; }
 // 계승 스킬 목록 (own: 클래스, owned: {id:레벨})
 export function skillsFor(c, owned) {
-  const list = [c.sk, c.sk2]; const rq = REQS[c.ko] || [];
+  const list = [c.sk, c.sk2, c.sk3].filter(Boolean); const rq = REQS[c.ko] || [];
   const inh = rq.map(([n]) => CLASSES.find(x => x.ko === n)).filter(x => x && owned && owned[x.id]).sort((a, b) => owned[b.id] - owned[a.id]).slice(0, 2);
   for (const x of inh) list.push({ ...x.sk, inh: x.ko });
   return list;

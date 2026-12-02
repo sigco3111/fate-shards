@@ -175,6 +175,7 @@ export class Renderer {
     for (const p of this.props) items.push({ z: p.x + p.y + 1, f: () => this.drawProp(p) });
     for (const u of S.units) items.push({ z: u.fx + u.fy + 1 + (u.state === 'dead' ? -0.4 : 0), f: () => this.drawUnit(u, tt) });
     items.sort((a, b) => a.z - b.z); for (const i of items) i.f();
+    if (S.tiles) for (const tl of S.tiles) { const [px, py] = iso(tl.x + .5, tl.y + .5); const ctx2 = this.ctx; ctx2.save(); ctx2.translate(px, py); ctx2.scale(1, 0.5); const rr = tl.r * TW * 0.5; const fire = tl.kind === 'fire'; const gr = ctx2.createRadialGradient(0, 0, rr * 0.1, 0, 0, rr); gr.addColorStop(0, fire ? 'rgba(255,170,40,.65)' : 'rgba(255,230,120,.5)'); gr.addColorStop(1, fire ? 'rgba(255,60,0,.15)' : 'rgba(255,200,60,.08)'); ctx2.fillStyle = gr; ctx2.beginPath(); ctx2.arc(0, 0, fire ? rr : rr * 0.35, 0, 7); ctx2.fill(); ctx2.restore(); }
     if (!o.deploy) this.drawGuides(S, tt);
     for (const p of S.proj) this.drawProj(p, tt);
     for (const f of S.fx) this.drawFx(f);

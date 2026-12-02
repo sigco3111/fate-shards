@@ -57,7 +57,7 @@ export class Battle {
     this.occ = Array.from({ length: GY }, () => Array(GX).fill(null));
     for (const u of this.units) { this.occ[u.y][u.x] = u; u.hx = u.x; u.hy = u.y; }
     this.rand = mulberry(opts.seed || 1234);
-    const na = this.units.filter(u => u.team === 'a').length; this.resonMax = 60 + na * 12; this.reson = this.resonMax * 0.6; this.gcd = {};
+    const na = this.units.filter(u => u.team === 'a').length; this.resonMax = 60 + na * 12; this.reson = this.resonMax * 0.6; this.gcd = {}; this.tiles = [];
   }
   get allies() { return this.units.filter(u => u.team === 'a' && !u.dead); }
   get enemies() { return this.units.filter(u => u.team === 'e' && !u.dead); }
@@ -84,6 +84,10 @@ export class Battle {
     }
     // 공명: 부대 공유 자원. 기본 회복 + 공명 모으기 패시브 보유 직업
     for (const k in this.gcd) if (this.gcd[k] > 0) this.gcd[k] -= dt;
+    for (const tl of this.tiles) { tl.life -= dt;
+      if (tl.kind === 'mine') { const trig = this.units.find(e => !e.dead && e.team !== tl.team && Math.hypot(e.x - tl.x, e.y - tl.y) <= 1.0); if (trig) { tl.life = 0; this.pfx('explosions-small-explosion', tl.x, tl.y, 1, null); for (const e of this.units.filter(e => !e.dead && e.team !== tl.team && Math.hypot(e.x - tl.x, e.y - tl.y) <= tl.r)) this.hurt(e, tl.dmg, tl.owner, { noFx: true }); } }
+      else { tl.tick -= dt; if (tl.tick <= 0) { tl.tick += 1; for (const e of this.units.filter(e => !e.dead && Math.hypot(e.x - tl.x, e.y - tl.y) <= tl.r)) this.hurt(e, tl.dps, tl.owner, { pure: true, dot: true, noFx: true }); } } }
+    this.tiles = this.tiles.filter(t => t.life > 0);
     { let g = 1.0 + 0.45 * this.allies.filter(a => !a.summon).length; for (const a of this.allies) if (!a.summon) { if (a.pas) g += a.pas.gath || 0; else if (RESON_GATHER.has(a.ko)) g += 0.9; } this.reson = Math.min(this.resonMax, this.reson + g * dt); }
     for (const u of this.units) if (!u.dead) this.tick(u, dt); else u.deadT += dt;
     this.units = this.units.filter(u => !(u.dead && u.deadT > 1.6));
@@ -331,6 +335,17 @@ export class Battle {
         const su = makeUnit({ ko: s.kind === 'ghost' ? '정령' : '해골', hp: base.hp * 1.4 * mm, atk: base.atk * 1.6 * mm, def: base.def, aspd: base.aspd, rng: base.rng, mv: base.mv + 0.4, proj: base.proj, fly: base.fly, sprite: 'e-' + s.kind }, 'a', cx, cy, 1, { summon: true, life: s.dur });
         su.maxhp = Math.round(base.hp * 1.4 * mm); su.hp = su.maxhp; su.atk = base.atk * 1.6 * mm; su.face = u.face; su.spawnT = 0.3; this.units.push(su); this.occ[cy][cx] = su; this.addFx(s.fx, cx, cy, 0.8);
       } }); }
+    if (K === 'gather') return castAt(() => { this.reson = Math.min(this.resonMax, this.reson + s.v); this.addFx(s.fx, u.x, u.y, 0.9, 15, u); });
+    if (K === 'search') { if (!this.enemies.some(e => e.hidden)) return false; return castAt(() => { for (const e of this.enemies) if (e.hidden) { e.hidden = false; this.pop.push({ x: e.x, y: e.y, t: 0, txt: '발각!', c: '#ffd0ff', ox: 0 }); } this.addFx(s.fx, u.x, u.y, 1, 15, u); }); }
+    if (K === 'debuff' || K === 'mine' || K === 'firetile') {
+      const t0 = this.pickTarget(u, foes); if (!t0) return false; if (dist(u, t0) > u.rng + 2) return false;
+      return castAt(() => {
+        if (t0.dead) return;
+        if (K === 'debuff') for (const e of this.inRadius(t0, this.foes(u), s.r || 0.1)) { e.buffs.push({ stat: s.stat, v: -s.v, t: s.dur }); this.addFx(s.fx, e.x, e.y, 0.6, 15, u); this.pop.push({ x: e.x, y: e.y, t: 0, txt: '약화', c: '#d6b0ff', ox: 0 }); }
+        else if (K === 'mine') { this.tiles.push({ kind: 'mine', x: Math.round(t0.x), y: Math.round(t0.y), r: s.r, dmg: this.dmgOf(u, s.m), owner: u, team: u.team, life: 25, fx: s.fx }); }
+        else this.tiles.push({ kind: 'fire', x: Math.round(t0.x), y: Math.round(t0.y), r: s.r, dps: u.lv * 1.2 + u.mag * 0.35, owner: u, life: s.dur, tick: 0 });
+      }, t0);
+    }
     // 공격형은 대상 필요
     let tgt = this.pickTarget(u, foes); if (!tgt) return false;
     const reach = (K === 'dash') ? 99 : (K === 'multi' && s.near ? 1.9 : u.rng + (K === 'dmg' ? 0.6 : 1));
