@@ -155,6 +155,13 @@ export class Battle {
     return best;
   }
   // i번째 스킬 시전 시도 (0번은 u.sk/u.cdS 사용)
+  // 소모품: 플레이어가 전투 중 직접 쓰는 유일한 행동 (원작 방식)
+  usePotion(kind) {
+    if (this.result) return false;
+    if (kind === 'hp') { for (const a of this.allies) { this.heal(a, a.maxhp * 0.35); this.pfx('holy-heal-aoe', a.x, a.y, 0.7, null); } this.sfx.push('skill'); return true; }
+    if (kind === 'res') { this.reson = Math.min(this.resonMax, this.reson + this.resonMax * 0.5); this.sfx.push('skill'); return true; }
+    return false;
+  }
   castIdx(u, foes, i) {
     if (!u.skl || !u.skl[i]) return false; if (i === 0) return u.cdS <= 0 && this.trySkill(u, foes);
     const e = u.skl[i]; if (e.cd > 0) return false;

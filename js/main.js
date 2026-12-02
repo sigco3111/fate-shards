@@ -135,10 +135,13 @@ function renderUnits() {
   for (const c of COND_LIST.filter(c => c[3] > 0)) { const own = !!ow[c[0]];
     shop.append(h('div', { class: 'mrow' }, h('label', { style: 'min-width:46px' }, c[2]), h('span', { style: 'flex:1' }, c[1]), own ? h('span', {}, '✓ 보유') : h('button', { class: 'btn sm', onclick: () => { if (G.odd < c[3]) return toast('오드가 부족해요'); G.odd -= c[3]; ow[c[0]] = 1; toast(`${c[1]} 구매`); persist(); renderHub(); } }, `◆${c[3]}`))); }
   content.append(shop);
+  const cs = h('div', { class: 'panel' }, h('b', {}, '주점 · 소모품'), h('div', { class: 'hint' }, '전투 중 직접 쓸 수 있는 유일한 행동이에요. 체력 포션: 아군 전체 35% 회복. 공명 약: 공명 50% 충전.'));
+  for (const [k, n, pr] of [['hp', '체력 포션', 90], ['res', '공명 약', 120]]) cs.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${n} (보유 ${G.pot[k] || 0})`), h('button', { class: 'btn sm', onclick: () => { if (G.odd < pr) return toast('오드가 부족해요'); G.odd -= pr; G.pot[k] = (G.pot[k] || 0) + 1; persist(); renderHub(); } }, `◆${pr}`)));
+  content.append(cs);
 }
 
 // ───────── 전투
-let eBar, cmdEl, bscr, bcv, br, hudT, hudW, banner, cardsEl, resultEl;
+let eBar, potEl, cmdEl, bscr, bcv, br, hudT, hudW, banner, cardsEl, resultEl;
 function buildBattle() {
   bcv = h('canvas', { class: 'board', style: 'border-radius:0' });
   hudT = h('div', { class: 't' }, ''); hudW = h('div', { class: 'w' }, '');
@@ -146,8 +149,9 @@ function buildBattle() {
   const sp = [1, 2, 3].map(k => h('button', { 'data-sp': k, onclick: () => { G.speed = k; updSpeed(); persist(); } }, 'x' + k));
   const rep = h('button', { id: 'rep', onclick: () => { G.repeat = !G.repeat; updSpeed(); persist(); } }, '반복');
   const hud = h('div', { class: 'hud' }, hudT, hudW, sp, rep, h('button', { onclick: () => { if (battleRun && !battleRun.b.result) { battleRun.b.result = 'lose'; battleRun.quit = true; } } }, '포기'));
-  eBar = h('div', { class: 'ebar' }, h('i'), h('span')); cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { id: 'gd', onclick: () => { G.guides = G.guides === false; br.guides = G.guides; $('#gd', bscr).classList.toggle('on', G.guides !== false); persist(); } }, '가이드'), h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '전체 스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '집중 해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리 유지')); resultEl = h('div', { id: 'result', class: 'hidden' });
-  bscr = h('div', { id: 'battle', class: 'screen hidden' }, hud, h('div', { id: 'bwrap' }, bcv, banner), eBar, cmdEl, cardsEl, resultEl); app.append(bscr);
+  eBar = h('div', { class: 'ebar' }, h('i'), h('span')); cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { id: 'gd', onclick: () => { G.guides = G.guides === false; br.guides = G.guides; $('#gd', bscr).classList.toggle('on', G.guides !== false); persist(); } }, '가이드'), h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '전체 스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '집중 해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리 유지')); potEl = h('div', { class: 'cmds pot' }, ...[['hp', '체력 포션'], ['res', '공명 약']].map(([k, n]) => h('button', { 'data-pot': k, onclick: () => { if (!battleRun || battleRun.b.result) return; if ((G.pot[k] || 0) <= 0) return toast('남은 소모품이 없어요'); if (battleRun.b.usePotion(k)) { G.pot[k]--; persist(); toast(n + ' 사용'); } } }, n)));
+  resultEl = h('div', { id: 'result', class: 'hidden' });
+  bscr = h('div', { id: 'battle', class: 'screen hidden' }, hud, h('div', { id: 'bwrap' }, bcv, banner), eBar, cmdEl, potEl, cardsEl, resultEl); app.append(bscr);
   br = new Renderer(bcv); br.guides = G.guides !== false;
   bcv.addEventListener('pointerdown', ev => { if (!battleRun) return; const r = bcv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * CW, py = (ev.clientY - r.top) / r.height * CH; const [x, y] = br.tileAt(px, py);
     const e = battleRun.b.enemies.filter(u => Math.abs(u.x - x) <= 1 && Math.abs(u.y - y) <= 1).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
@@ -182,6 +186,7 @@ function finish(b) {
   if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first, b.waves.length); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
   if (win && first && br_.s === 7) { const ow = condOwned(); const pool = COND_LIST.filter(c => c[3] > 0 && !ow[c[0]]); if (pool.length) { const c = pool[(br_.r * 7) % pool.length]; ow[c[0]] = 1; setTimeout(() => toast(`보스 보상: 조건 패널 [${c[1]}] 획득!`), 600); } }
   let drops = []; if (win) { const tier = 1 + Math.floor(br_.r / 2), rn = Math.random, n = 1 + (first ? 1 : 0) + (br_.s === 7 ? 1 : 0); for (let i = 0; i < n; i++) { const slot = (br_.s === 7 && i === 0) ? 'c' : 'wac'[Math.floor(rn() * 3)]; const it = rollItem(tier, slot, rn, br_.s === 7 && i === 0 ? 1 : 0); G.inv.push(it); drops.push(it); } }
+  if (win) { if (Math.random() < 0.4) { G.pot.hp++; drops.push({ ko: '체력 포션', slot: 'p' }); } if (Math.random() < 0.3) { G.pot.res++; drops.push({ ko: '공명 약', slot: 'p' }); } }
   persist();
   const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
   resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
@@ -191,7 +196,7 @@ function finish(b) {
   btns.append(h('button', { class: 'btn ghost', onclick: () => { clearTimeout(br_.auto); battleRun = null; selRegion = br_.r; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => { clearTimeout(br_.auto); startStage(br_.r, br_.s); } }, '다시'));
   if (nxt) btns.append(h('button', { class: 'btn gold', onclick: () => { clearTimeout(br_.auto); startStage(nxt[0], nxt[1]); } }, '다음'));
   if (!win) btns.append(h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화'));
-  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
+  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => i.slot === 'p' ? i.ko : `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
   box.append(btns); resultEl.append(box);
 }
 let last = 0;
@@ -199,7 +204,7 @@ function loop(ts) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
   if (battleRun && !bscr.classList.contains('hidden')) {
     const b = battleRun.b; const sp = G.speed || 1; let rem = dt * sp; while (rem > 0) { const d = Math.min(1 / 30, rem); b.update(d); rem -= d; if (b.result) break; }
-    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`; eBar.firstChild.style.width = Math.round(b.reson / b.resonMax * 100) + '%'; eBar.lastChild.textContent = `공명 ${Math.floor(b.reson)}/${b.resonMax}`;
+    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`; eBar.firstChild.style.width = Math.round(b.reson / b.resonMax * 100) + '%'; for (const bt of potEl.children) bt.dataset.n = G.pot[bt.dataset.pot] || 0; eBar.lastChild.textContent = `공명 ${Math.floor(b.reson)}/${b.resonMax}`;
     if (b.announce) { banner.textContent = b.announce.txt; banner.classList.toggle('on', b.announce.t < 1.2); } else banner.classList.remove('on');
     if (b.result && !battleRun.rewarded) { sfx(b.result === 'win' && !battleRun.quit ? 'win' : 'lose'); finish(b); }
   }
