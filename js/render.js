@@ -127,6 +127,22 @@ export class Renderer {
     if (p.kind === 'arrow') { const ang = Math.atan2(by - ay, bx - ax); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-9, -1, 14, 2); ctx.fillStyle = '#ccc'; ctx.fillRect(4, -2, 4, 4); ctx.restore(); return; }
     ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, p.kind === 'cannon' ? 5 : 4, 0, 7); ctx.fill(); ctx.restore();
   }
+  // 적 추적 가이드: 아군 -> 현재 타겟으로 이어지는 포물선 점선 + 타겟 링 (원작 느낌의 타겟 표시)
+  drawGuides(S, tt) {
+    if (this.guides === false) return; const ctx = this.ctx;
+    for (const u of S.units) {
+      const e = u.target; if (u.team !== 'a' || u.dead || u.state === 'dead' || !e || e.dead || e.state === 'dead') continue;
+      const [ax, ay0] = iso(u.fx + .5, u.fy + .5), [bx, by0] = iso(e.fx + .5, e.fy + .5); const ay = ay0 - 26, by = by0 - 22;
+      const d = Math.hypot(bx - ax, by - ay); if (d < 18) continue; const h = Math.min(70, 14 + d * 0.32);
+      const pt = k => [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * h];
+      ctx.save(); ctx.lineWidth = 2; ctx.lineCap = 'butt'; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -tt * 24;
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = pt(i / 20); i ? ctx.lineTo(x, y + 1) : ctx.moveTo(x, y + 1); } ctx.stroke();
+      ctx.strokeStyle = 'rgba(235,242,255,.9)'; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = pt(i / 20); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      ctx.setLineDash([]); const [px, py] = pt(0.96), [qx, qy] = pt(1), an = Math.atan2(qy - py, qx - px);
+      ctx.translate(qx, qy); ctx.rotate(an); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-8, -4); ctx.lineTo(-8, 4); ctx.fill(); ctx.restore();
+      const [rx, ry] = iso(e.fx + .5, e.fy + .5); ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = tt * 12; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+  }
   frame(S, tt, o = {}) {
     const ctx = this.ctx; ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.shake > 0) { ctx.translate((Math.random() - .5) * this.shake, (Math.random() - .5) * this.shake); this.shake *= 0.9; if (this.shake < .3) this.shake = 0; }
@@ -135,6 +151,7 @@ export class Renderer {
     for (const p of this.props) items.push({ z: p.x + p.y + 1, f: () => this.drawProp(p) });
     for (const u of S.units) items.push({ z: u.fx + u.fy + 1 + (u.state === 'dead' ? -0.4 : 0), f: () => this.drawUnit(u, tt) });
     items.sort((a, b) => a.z - b.z); for (const i of items) i.f();
+    if (!o.deploy) this.drawGuides(S, tt);
     for (const p of S.proj) this.drawProj(p, tt);
     for (const f of S.fx) this.drawFx(f);
     ctx.textAlign = 'center'; for (const p of S.pop) { const [cx, cy] = iso(p.x + .5, p.y + .5); const k = p.t / 0.9; ctx.globalAlpha = 1 - k * k; ctx.font = `bold ${p.skill ? 13 : (p.big ? 18 : 13)}px sans-serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const yy = cy - 56 - k * 26 - (p.skill ? 12 : 0); ctx.strokeText(p.txt, cx + p.ox, yy); ctx.fillStyle = p.c; ctx.fillText(p.txt, cx + p.ox, yy); ctx.globalAlpha = 1; }

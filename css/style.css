@@ -157,3 +157,4 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .hud button{border-width:6px;padding:0 4px;min-width:34px;font-size:12px;white-space:nowrap;flex:none}
 .btn.gold,.btn.red,.btn.ghost{background:none}
 .top,.hud{border-bottom:3px solid #c8d0dc}
+.cmds button.on{border-image-source:url(../assets/ui/dbl.png)}
