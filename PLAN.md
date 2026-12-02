@@ -77,3 +77,4 @@
 - 17:58 자동 편성/자동 매크로(js/auto.js, test/auto.mjs). 보스 처치 impact-frame 검정 배경 컬러키 제거(tools/check_fx_key.py).
 - 18:05 자동 장비(js/auto.js autoEquip, test/autoequip.mjs). 자동 편성 시 매크로/장비 함께 설정.
 - 18:10 impact-frame 이펙트 제거. 보스 처치=holy-sunburst, 저격=crit-hit, 급소 노리기=scythe-reap.
+- 18:17 스크롤바(js/scrollbar.js), 지역별 생성 배경 14종(assets/bg). 다음: 월드맵 노드/팬 UI.

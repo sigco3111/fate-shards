@@ -1,3 +1,4 @@
+import { initScrollbars } from './scrollbar.js'; initScrollbars();
 import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';

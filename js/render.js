@@ -2,6 +2,7 @@ import { PFX } from './pfxmeta.js';
 import { GX, GY, inForm, TRAIT_KO } from './data.js';
 export const TW = 64, TH = 32, SPR_H = 52;
 export const UP_CAP = 1.55;   // 작은 도트 스프라이트는 이 배율 이상 확대하지 않음 (픽셀 크기 통일)
+const BGIMG = {}; function bgImage(i) { if (i == null) return null; if (!BGIMG[i]) { const im = new Image(); im.src = `assets/bg/r${String(i).padStart(2, '0')}.jpg`; BGIMG[i] = im; } return BGIMG[i]; }
 export const CW = 540, CH = 352;           // 캔버스 논리 해상도
 let CAMX = 0, CAMY = 0;                   // 카메라 오프셋(픽셀)
 const OX = CW / 2, OY = 70;                // 보드 기준점
@@ -71,7 +72,9 @@ export class Renderer {
     const ctx = this.ctx, th = this.th;
     // 하늘 + 원경
     const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
-    ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 7; i++) { const bx = i * 110 - 20, bh = 40 + rnd(i, 4) * 40; ctx.beginPath(); ctx.moveTo(bx, 110); ctx.lineTo(bx + 60, 110 - bh); ctx.lineTo(bx + 120, 110); ctx.fill(); }
+    const bgi = bgImage(th.i);
+    if (bgi && bgi.complete && bgi.naturalWidth) { const sc = Math.max(CW / bgi.naturalWidth, CH / bgi.naturalHeight), w = bgi.naturalWidth * sc, h = bgi.naturalHeight * sc; ctx.imageSmoothingEnabled = true; ctx.drawImage(bgi, (CW - w) / 2, (CH - h) / 2, w, h); }
+    else { ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 7; i++) { const bx = i * 110 - 20, bh = 40 + rnd(i, 4) * 40; ctx.beginPath(); ctx.moveTo(bx, 110); ctx.lineTo(bx + 60, 110 - bh); ctx.lineTo(bx + 120, 110); ctx.fill(); } }
     // 보드 두께
     const [lx, ly] = iso(0, GY), [bx, by] = iso(GX, GY), [rx, ry] = iso(GX, 0), T = 14;
     ctx.fillStyle = th.l; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(bx, by + T); ctx.lineTo(lx, ly + T); ctx.fill();

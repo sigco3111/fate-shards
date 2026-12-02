@@ -122,6 +122,7 @@ export const REGIONS = [
  {ko:'어둠의 회랑',   pool:['dark_knight','ghost','skeleton','mage','mimic','orc','bone_lord','shade','ogre'], boss:['dark_knight',1.5], th:{top:'#4a3f5a',alt:'#524665',l:'#2b2436',r:'#221c2b',bg:['#120d1c','#3a2a52']}},
  {ko:'운명의 심연',   pool:['dark_knight','golem_magma','trex','mage','ghost','mimic_gold','bone_lord','iron_golem','mirror_mage','ward_spirit'], boss:['trex',1.7], th:{top:'#3a3f6e',alt:'#444a7c',l:'#232748',r:'#1a1d38',bg:['#07071a','#2a1f5a']}},
 ];
+REGIONS.forEach((r, i) => { r.th.i = i; });
 export const STAGES_PER_REGION = 8;
 export const MAX_LV = 99;
 // 성장 공식
