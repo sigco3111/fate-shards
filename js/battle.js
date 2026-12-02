@@ -37,10 +37,10 @@ export function buildArena(rank, avgLv, seed) {
   const list = []; for (let i = 0; i < n; i++) list.push({ kind: 'cls:' + ids[Math.floor(rnd() * ids.length)], lv, boss: 0 });
   return { waves: [list], p: 0, boss: false, arena: true };
 }
-export function enemyUnit(kind, p, x, y, boss = 0) {
+export function enemyUnit(kind, p, x, y, boss = 0, elite = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
-  const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
-  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : 1, boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6;
+  const hpm = boss ? 3.2 * b : (elite ? 1.7 : 1), atkm = boss ? 1.25 : (elite ? 1.2 : 1);
+  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : (elite ? 1.2 : 1), boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6;
   u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * em * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
 }
 export function buildWaves(r, s) {
@@ -50,7 +50,9 @@ export function buildWaves(r, s) {
   for (let w = 0; w < nW; w++) {
     const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
     const list = [];
-    for (let i = 0; i < cnt; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0 });
+    const kindW = w > 0 && !last && !mid && p >= 4 ? (w % 6 === 3 ? 'elite' : (w % 6 === 1 && p >= 8 ? 'swarm' : '')) : '';
+    const n2 = kindW === 'elite' ? Math.max(2, Math.ceil(cnt / 2.5)) : kindW === 'swarm' ? Math.min(12, Math.ceil(cnt * 1.5)) : cnt;
+    for (let i = 0; i < n2; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0, elite: kindW === 'elite' ? 1 : 0 });
     if (boss && last) list.unshift({ kind: reg.boss[0], boss: reg.boss[1] });
     else if (mid || (w > 0 && w % 10 === 9)) list.unshift({ kind: reg.boss[0], boss: Math.max(0.6, reg.boss[1] * 0.55) });
     waves.push(list);
@@ -94,7 +96,7 @@ export class Battle {
     for (const e of list) {
       let c = cells.find(([x, y]) => !this.occ[y][x] && !used.includes(x + ',' + y)); if (!c) break;
       used.push(c[0] + ',' + c[1]);
-      const u = e.kind.startsWith('cls:') ? classFoe(e.kind.slice(4), e.lv || 1, c[0], c[1]) : enemyUnit(e.kind, this.p, c[0], c[1], e.boss); u.spawnT = 0.5; u.face = 1;
+      const u = e.kind.startsWith('cls:') ? classFoe(e.kind.slice(4), e.lv || 1, c[0], c[1]) : enemyUnit(e.kind, this.p, c[0], c[1], e.boss, e.elite); u.spawnT = 0.5; u.face = 1;
       this.units.push(u); this.occ[c[1]][c[0]] = u;
       this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
     }
