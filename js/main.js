@@ -392,6 +392,8 @@ function loop(ts) {
 
 // ───────── 시작
 (async function boot() {
+  const TIPS = ['전투 중 공명이 모이면 스킬 버튼으로 직접 쓸 수 있어요.', '매크로 조건은 보스를 처음 쓰러뜨리면 주점에서 공짜로 받아요.', '장비는 부대 탭에서 "자동 장착"으로 한 번에 맞출 수 있어요.', '전열이 무너지면 암살자가 후방으로 파고들어요. 앞줄을 단단히 세우세요.', '치유사는 전투가 길어질수록 공명을 많이 모아요.', '막히면 부대 탭에서 유닛을 먼저 강화해 보세요.', '지역 목록의 "등장 적" 줄로 어떤 적이 나올지 미리 볼 수 있어요.', '"백업 복사"로 저장 데이터를 코드로 보관할 수 있어요.'];
+  const lt = $('#ltxt'); if (lt) lt.textContent = '팁: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
   const lbar = $('#lbar'); await loadAssets(p => { lbar.style.width = Math.round(p * 100) + '%'; });
   buildTitle(); buildHub(); buildBattle(); $('#loading').remove(); show('title'); requestAnimationFrame(loop);
   window.__fs = { get G() { return G; }, get run() { return battleRun; }, startStage, enterHub, renderHub, setTab: t => { tab = t; renderHub(); }, save: persist };
