@@ -208,3 +208,4 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 .top{gap:4px}.top .t{white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0;flex:1}.top .btn,.top button{white-space:nowrap;flex:none;min-width:0}
 @media(max-width:400px){.top .t{font-size:14px}.top .btn,.top button{padding:0 6px;font-size:12px}.top>div:last-child{white-space:nowrap;font-size:13px;flex:none}}
 #result .btns{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center}#result .btns .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}#result .rs{margin:2px 0 6px;color:#9fb0d8}
+@media(max-width:340px){.top{gap:2px;padding-left:6px;padding-right:6px}.top .t{font-size:12px}.top .btn,.top button{padding:0 2px;font-size:11px;min-width:0}.top>div:last-child{font-size:11px}}
