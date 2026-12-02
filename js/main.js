@@ -4,7 +4,12 @@ import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
-import { autoFormation, autoMacro } from './auto.js';
+import { autoFormation, autoMacro, autoEquip } from './auto.js';
+function autoEquipForm(ids) {
+  const set = new Set(ids), other = new Set(Object.entries(G.eq || {}).flatMap(([cid, e]) => set.has(cid) ? [] : Object.values(e)));
+  const pool = (G.inv || []).filter(i => !other.has(i.uid)), r = autoEquip(ids.map(i => CLS[i]), pool); let n = 0;
+  for (const id of ids) { G.eq[id] = r[id] || {}; n += Object.keys(G.eq[id]).length; } return n;
+}
 import { sfx, isMuted, setMuted } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -95,7 +100,7 @@ let fr, formLoop = 0, selCls = null;
 function renderForm() {
   const cv = h('canvas', { class: 'board', width: 10, height: 10 }); fr = new Renderer(cv);
   const placedIds = new Set(G.form.map(f => f.id)); const mx = partyMax();
-  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'flex-wrap:wrap;gap:8px' }, h('b', { style: 'width:100%' }, `전투 편성 ${G.form.length}명 · 용량 ${usedCap()}/${mx}`), h('div', { class: 'row2' }, h('button', { class: 'btn sm', onclick: () => { const f = autoFormation(G.owned, partyMax()); if (!f.length) return toast('영입한 직업이 없어요'); G.form = f; for (const x of f) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } toast(`자동 편성 ${f.length}명 (매크로도 자동 설정)`); renderHub(); } }, '자동 편성'), h('button', { class: 'btn sm', onclick: () => { if (!G.form.length) return toast('먼저 편성해 주세요'); for (const x of G.form) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } toast('편성 전체 매크로 자동 설정'); renderHub(); } }, '매크로 자동'), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제'))), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'flex-wrap:wrap;gap:8px' }, h('b', { style: 'width:100%' }, `전투 편성 ${G.form.length}명 · 용량 ${usedCap()}/${mx}`), h('div', { class: 'row2' }, h('button', { class: 'btn sm', onclick: () => { const f = autoFormation(G.owned, partyMax()); if (!f.length) return toast('영입한 직업이 없어요'); G.form = f; for (const x of f) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } const ne = autoEquipForm(f.map(x => x.id)); toast(`자동 편성 ${f.length}명 (매크로, 장비 ${ne}개도 자동)`); renderHub(); } }, '자동 편성'), h('button', { class: 'btn sm', onclick: () => { if (!G.form.length) return toast('먼저 편성해 주세요'); const n = autoEquipForm(G.form.map(f => f.id)); toast(`장비 자동 장착 ${n}개`); renderHub(); } }, '장비 자동'), h('button', { class: 'btn sm', onclick: () => { if (!G.form.length) return toast('먼저 편성해 주세요'); for (const x of G.form) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } toast('편성 전체 매크로 자동 설정'); renderHub(); } }, '매크로 자동'), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제'))), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
   const ro = h('div', { class: 'roster' });
   for (const c of CLASSES) { if (!G.owned[c.id]) continue; const rc = h('div', { class: 'rc' + (selCls === c.id ? ' sel' : '') + (placedIds.has(c.id) ? ' placed' : ''), onclick: () => { selCls = selCls === c.id ? null : c.id; selUnit = c.id; renderHub(); } }, h('span', { class: 'lv' }, 'Lv' + G.owned[c.id]), placedIds.has(c.id) ? h('span', { class: 'pl' }, '배치') : null, spriteThumb(c.id, 52), h('div', {}, c.ko)); ro.append(rc); }
   content.append(h('div', { class: 'panel' }, h('h4', {}, '보유 유닛'), ro));
@@ -119,7 +124,7 @@ function renderForm() {
 }
 function equipPanel(id) {
   const c = CLS[id]; G.eq[id] = G.eq[id] || {}; const used = new Set(Object.entries(G.eq).flatMap(([cid, e]) => cid === id ? [] : Object.values(e)));
-  const p = h('div', { class: 'panel' }, h('b', {}, `${c.ko} 장비`), h('div', { class: 'hint' }, '무기/방어구/부적을 장착해요. 부적을 끼면 직업 패시브(공명 모으기)는 사라지고 부적 효과가 적용돼요. 장비는 전투 승리 시 드랍돼요.'));
+  const p = h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 장비`), h('button', { class: 'btn sm', onclick: () => { const mine = G.eq[id] || {}; const other = new Set(Object.entries(G.eq).flatMap(([cid, e]) => cid === id ? [] : Object.values(e))); const r = autoEquip([c], (G.inv || []).filter(i => !other.has(i.uid))); G.eq[id] = r[id] || {}; toast('장비 자동 장착'); renderHub(); } }, '자동 장착')), h('div', { class: 'hint' }, '무기/방어구/부적을 장착해요. 부적을 끼면 직업 패시브(공명 모으기)는 사라지고 부적 효과가 적용돼요. 장비는 전투 승리 시 드랍돼요.'));
   for (const [k, n] of SLOTS) {
     const opts = [['', '(비어 있음)'], ...(G.inv || []).filter(i => i.slot === k && (!used.has(i.uid))).sort((a, b) => b.tier - a.tier || b.rar - a.rar).map(i => [i.uid, `${itemName(i)}: ${itemDesc(i)}`])];
     p.append(h('div', { class: 'mrow' }, h('label', {}, n), h('select', { onchange: e => { G.eq[id][k] = e.target.value || null; persist(); renderHub(); } }, opts.map(([v, t]) => h('option', { value: v, ...(v === (G.eq[id][k] || '') ? { selected: '' } : {}) }, t)))));
@@ -296,6 +301,7 @@ function loop(ts) {
   buildTitle(); buildHub(); buildBattle(); $('#loading').remove(); show('title'); requestAnimationFrame(loop);
   window.__fs = { get G() { return G; }, get run() { return battleRun; }, startStage, enterHub, renderHub, setTab: t => { tab = t; renderHub(); }, save: persist };
   if (params.get('all')) { for (const c of CLASSES) G.owned[c.id] = Math.max(G.owned[c.id] || 0, +params.get('lv') || 10); G.odd = 99999; }
+  if (params.get('gear')) { let sd = 7; const rn = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296; for (let i = 0; i < 6; i++) for (const sl of 'wac') G.inv.push(rollItem(2 + (i % 3), sl, rn)); }
   if (params.get('rich')) { for (const k of Object.keys(G.owned)) G.owned[k] = Math.max(G.owned[k], +params.get('rich')); G.odd = 99999; }
   if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: 1 + i % 4, y: GY - 4 + Math.floor(i / 4) })); }
   if (params.get('go')) { const [r, s] = params.get('go').split('-').map(Number); startStage(r, s); }

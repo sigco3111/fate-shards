@@ -65,3 +65,37 @@ function place(list) {
   for (const c of order) { let done = false; for (const r of prefer(c)) { const cell = rows[r].find(([x, y]) => !taken.has(x + ',' + y)); if (cell) { taken.add(cell[0] + ',' + cell[1]); out.push({ id: c.id, x: cell[0], y: cell[1] }); done = true; break; } } if (!done) break; }
   return out;
 }
+
+// ───── 자동 장비: 슬롯별로 (유닛, 아이템) 가치 계산 후 가치가 큰 짝부터 배정. 무작위 없음
+const GATHERER = new Set(['힐러', '알케미스트', '클레릭', '프리스트']);
+function roleW(c) { // [공격 비중, 생존 비중]
+  if (c.role === '전열') return [0.5, 1.0];
+  if (c.role === '치유' || c.role === '지원') return [0.2, 0.7];
+  if (c.role === '원거리' || c.role === '마법') return [1.0, 0.45];
+  return [0.95, 0.6];
+}
+export function itemValue(c, it) {
+  const [aw, sw] = roleW(c), sup = c.role === '치유' || c.role === '지원', melee = c.rng <= 2.4;
+  if (it.slot === 'w') return it.atk * aw;
+  if (it.slot === 'a') return (it.hp + it.def * 0.02) * sw;
+  let v = 0;
+  if (it.k === 'ign') v = it.v * 1.0 * aw;
+  else if (it.k === 'heal') v = sup ? it.v * 1.3 * (c.role === '치유' ? 1.2 : 0.8) : 0;
+  else if (it.k === 'gath') v = it.v * 0.3 * (GATHERER.has(c.ko) ? 0.2 : 1);
+  else if (it.k === 'crit') v = it.v * 1.5 * aw;
+  else if (it.k === 'spd') v = it.v * 1.0;
+  else if (it.k === 'vamp') v = it.v * (melee ? 1.5 : 0.8) * Math.max(aw, 0.5);
+  if (it.k !== 'gath' && GATHERER.has(c.ko)) v -= 0.03; // 직업 공명 패시브를 잃는 대가
+  return v;
+}
+// units: 편성된 직업 목록(CLS 객체), items: 쓸 수 있는 아이템 전체. 반환: {직업id: {w,a,c}}
+export function autoEquip(units, items) {
+  const out = Object.fromEntries(units.map(c => [c.id, {}])), used = new Set();
+  // 중요도 순(공격 비중 높은 순)으로 먼저 고르면 한 슬롯의 좋은 아이템을 가장 쓸모 있는 유닛이 가져감
+  for (const slot of ['w', 'a', 'c']) {
+    const pairs = []; for (const c of units) for (const it of items) if (it.slot === slot) { const v = itemValue(c, it); if (v > 0.0005) pairs.push([v, c.id, it.uid]); }
+    pairs.sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+    for (const [, id, uid] of pairs) { if (out[id][slot] || used.has(uid)) continue; out[id][slot] = uid; used.add(uid); }
+  }
+  return out;
+}
