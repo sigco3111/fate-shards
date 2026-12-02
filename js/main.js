@@ -1,4 +1,4 @@
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY, derive, REQS, skillsFor } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, derive, REQS, skillsFor } from './data.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
@@ -15,7 +15,8 @@ const persist = () => SV.save(G);
 const macroOf = id => ensureSlots(G.macros[id] || (G.macros[id] = DEFAULT_MACRO(CLS[id])), CLS[id]);
 const condOwned = () => (G.conds = G.conds || OWNED_DEFAULT());
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
-const partyMax = () => maxParty(SV.clearedCount(G));
+const partyMax = () => capacity(SV.clearedCount(G));
+const usedCap = () => G.form.reduce((a, f) => a + ratioOf(CLS[f.id]), 0);
 
 function show(id) { for (const s of app.querySelectorAll('.screen')) s.classList.add('hidden'); const e = $('#' + id); if (e) e.classList.remove('hidden'); }
 
@@ -33,7 +34,7 @@ function buildTitle() {
 function buildTitle2() { $('#title')?.remove(); buildTitle(); show('title'); }
 
 // ───────── 허브
-function enterHub() { show('hub'); renderHub(); }
+function enterHub() { if (!params.get('form')) { while (G.form.length && usedCap() > partyMax()) G.form.pop(); } show('hub'); renderHub(); }
 function buildHub() {
   oddEl = h('div', { class: 'odd' }, '0');
   const tt = h('div', { class: 't' }, '운명의 파편');
@@ -71,7 +72,7 @@ let fr, formLoop = 0, selCls = null;
 function renderForm() {
   const cv = h('canvas', { class: 'board', width: 10, height: 10 }); fr = new Renderer(cv);
   const placedIds = new Set(G.form.map(f => f.id)); const mx = partyMax();
-  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `전투 편성 ${G.form.length}/${mx}`), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제')), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `전투 편성 ${G.form.length}명 · 용량 ${usedCap()}/${mx}`), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제')), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
   const ro = h('div', { class: 'roster' });
   for (const c of CLASSES) { if (!G.owned[c.id]) continue; const rc = h('div', { class: 'rc' + (selCls === c.id ? ' sel' : '') + (placedIds.has(c.id) ? ' placed' : ''), onclick: () => { selCls = selCls === c.id ? null : c.id; selUnit = c.id; renderHub(); } }, h('span', { class: 'lv' }, 'Lv' + G.owned[c.id]), placedIds.has(c.id) ? h('span', { class: 'pl' }, '배치') : null, spriteThumb(c.id, 52), h('div', {}, c.ko)); ro.append(rc); }
   content.append(h('div', { class: 'panel' }, h('h4', {}, '보유 유닛'), ro));
@@ -86,7 +87,7 @@ function renderForm() {
       if (!inForm(x, y)) return toast('파란 칸(3열 x 4행)에만 배치할 수 있어요');
       const ex = G.form.find(f => f.id === selCls);
       if (ex) { if (at && at !== ex) { at.x = ex.x; at.y = ex.y; } ex.x = x; ex.y = y; }
-      else { if (at) G.form = G.form.filter(f => f !== at); else if (G.form.length >= mx) return toast(`편성은 최대 ${mx}명이에요 (클리어가 늘면 늘어나요)`); G.form.push({ id: selCls, x, y }); }
+      else { if (at) G.form = G.form.filter(f => f !== at); else if (G.form.length >= MAX_UNITS) return toast(`편성은 최대 ${MAX_UNITS}명이에요`); else if (usedCap() + ratioOf(CLS[selCls]) > mx) return toast(`용량 부족: ${CLS[selCls].ko}는 용량 ${ratioOf(CLS[selCls])} 필요 (남은 ${mx - usedCap()}, 클리어하면 늘어나요)`); G.form.push({ id: selCls, x, y }); }
       selCls = null; renderHub();
     } else if (at) { selUnit = at.id; renderHub(); }
   });
@@ -110,7 +111,7 @@ function renderUnits() {
   const grid = h('div', { class: 'cls' });
   for (const c of CLASSES) {
     const lv = G.owned[c.id]; const m = lvMult(lv || 1);
-    const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'}`),
+    const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'} · 용량 ${ratioOf(c)}`),
       h('div', { class: 'stat' }, (() => { const s = derive({ ...c, id: c.id }, m, lv || 1, false); return `HP ${fmt(c.hp * m)} · ${s.isMag ? '마공 ' + fmt(s.mag) : '공격 ' + fmt(s.atk)} · 방어 ${fmt(s.def)} · 마방 ${fmt(s.mdef)} · 속도 ${s.speed.toFixed(2)} · 치명 ${Math.round(s.crit * 100)}%`; })()), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
     if (!lv) { const rq = REQS[c.ko] || [], okAll = rq.every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l); if (rq.length) card.append(h('div', { class: 'sd' }, '전직 조건: ' + rq.map(([n, l]) => { const ok = (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l; return `${n} Lv${l}${ok ? '✓' : ''}`; }).join(' · '))); card.classList.toggle('lock', true); if (okAll) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `전직 ◆${fmt(c.cost)}`)); }
     else if (lv < MAX_LV) { const cost = lvCost(lv); card.append(h('button', { class: 'btn sm', onclick: () => { if (G.odd < cost) return toast('오드가 부족해요'); G.odd -= cost; G.owned[c.id]++; renderHub(); } }, `강화 ◆${fmt(cost)}`)); }

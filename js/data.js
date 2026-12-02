@@ -190,3 +190,8 @@ export function skillsFor(c, owned) {
   for (const x of inh) list.push({ ...x.sk, inh: x.ko });
   return list;
 }
+// 편성 용량(Ratio): 직업마다 소비량이 있고, 편성 합계가 부대 용량 이하여야 함 (원작 Ratio/capacity). 수치는 이 게임용 설계값(추정).
+const R2 = ['나이트', '닌자', '소서러', '알케미스트', '스나이퍼', '클레릭', '네크로맨서', '캐노니어'], R3 = ['템플나이트', '팔라딘', '나이트메어', '서머너', '프리스트', '섀도나이트', '홀리나이트', '어새신', '마이스터'], R4 = ['위자드', '로얄가드'];
+export const ratioOf = c => R4.includes(c.ko) ? 4 : R3.includes(c.ko) ? 3 : R2.includes(c.ko) ? 2 : 1;
+export const capacity = cleared => Math.min(30, 6 + Math.floor(cleared * 0.5));
+export const MAX_UNITS = 12;
