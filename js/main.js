@@ -41,14 +41,14 @@ function buildHub() {
   oddEl = h('div', { class: 'odd' }, '0');
   const tt = h('div', { class: 't' }, '운명의 파편');
   content = h('div', { class: 'content' });
-  const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
+  const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대'], ['hire', '고용소']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
   const mb = h('button', { class: 'btn ghost sm', style: 'margin-left:auto;margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
   hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, mb, oddEl), content, tabs); app.append(hub);
 }
 function renderHub() {
   oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
   content.innerHTML = ''; if (formLoop) { cancelAnimationFrame(formLoop); formLoop = 0; }
-  if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else renderUnits();
+  if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else if (tab === 'hire') renderHire(); else renderUnits();
   persist();
 }
 // 모험 지도
@@ -118,18 +118,24 @@ function macroPanel(id) {
       return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS.map(([v, n]) => /^skill/.test(v) ? [v, n + (sk[(+v.slice(5) || 1) - 1] ? ': ' + sk[(+v.slice(5) || 1) - 1].n : ' (없음)')] : [v, n]), sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
 }
 // 부대(영입/강화)
-function renderUnits() {
-  content.append(h('div', { class: 'panel' }, h('div', { class: 'hint' }, '오드로 클래스를 영입하고 레벨을 올려요. 레벨이 오르면 체력과 공격력이 늘어나요. 25클래스 전부 쓸 수 있어요.')));
+function renderHire() { renderUnits(true); }
+function renderUnits(hire) {
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'hint' }, hire ? `고용소: 전직 조건을 채운 직업을 오드로 영입해요. 영입 가능한 직업이 위에 나와요. (미영입 ${CLASSES.filter(c => !G.owned[c.id]).length}종)` : '오드로 직업의 레벨을 올려요. 레벨이 오르면 체력과 공격력이 늘어나요. 새 직업은 고용소에서 영입해요.')));
   const grid = h('div', { class: 'cls' });
-  for (const c of CLASSES) {
+  const reqOk = c => (REQS[c.ko] || []).every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l);
+  const list = CLASSES.filter(c => hire ? !G.owned[c.id] : G.owned[c.id]);
+  if (hire) list.sort((a, b) => reqOk(b) - reqOk(a));
+  if (!hire && !list.length) grid.append(h('div', { class: 'hint' }, '아직 부대원이 없어요. 고용소에서 영입하세요.'));
+  for (const c of list) {
     const lv = G.owned[c.id]; const m = lvMult(lv || 1);
     const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'} · 용량 ${ratioOf(c)}`),
       h('div', { class: 'stat' }, (() => { const s = derive({ ...c, id: c.id }, m, lv || 1, false); return `HP ${fmt(c.hp * m)} · ${s.isMag ? '마공 ' + fmt(s.mag) : '공격 ' + fmt(s.atk)} · 방어 ${fmt(s.def)} · 마방 ${fmt(s.mdef)} · 속도 ${s.speed.toFixed(2)} · 치명 ${Math.round(s.crit * 100)}%`; })()), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
-    if (!lv) { const rq = REQS[c.ko] || [], okAll = rq.every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l); if (rq.length) card.append(h('div', { class: 'sd' }, '전직 조건: ' + rq.map(([n, l]) => { const ok = (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l; return `${n} Lv${l}${ok ? '✓' : ''}`; }).join(' · '))); card.classList.toggle('lock', true); if (okAll) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `전직 ◆${fmt(c.cost)}`)); }
+    if (!lv) { const rq = REQS[c.ko] || [], okAll = rq.every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l); if (rq.length) card.append(h('div', { class: 'sd' }, '영입 조건: ' + rq.map(([n, l]) => { const ok = (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l; return `${n} Lv${l}${ok ? '✓' : ''}`; }).join(' · '))); card.classList.toggle('lock', true); if (okAll) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `영입 ◆${fmt(c.cost)}`)); }
     else if (lv < MAX_LV) { const cost = lvCost(lv); card.append(h('button', { class: 'btn sm', onclick: () => { if (G.odd < cost) return toast('오드가 부족해요'); G.odd -= cost; G.owned[c.id]++; renderHub(); } }, `강화 ◆${fmt(cost)}`)); }
     grid.append(card);
   }
   content.append(grid);
+  if (hire) return;
   // 주점: 조건 패널 구매
   const ow = condOwned(); const shop = h('div', { class: 'panel' }, h('b', {}, '주점 · 조건 패널'), h('div', { class: 'hint' }, '매크로의 조건 패널을 사요. 보스를 처음 클리어하면 무료로 하나씩 받아요.'));
   for (const c of COND_LIST.filter(c => c[3] > 0)) { const own = !!ow[c[0]];
