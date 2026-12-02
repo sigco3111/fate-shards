@@ -14,6 +14,9 @@ export async function loadAssets(onProgress) {
   const [um, em] = await Promise.all([fetch('assets/units.json').then(r => r.json()), fetch('assets/enemies.json').then(r => r.json())]);
   const jobs = [];
   for (const m of um) { Assets.meta[m.id] = m; jobs.push(img(`assets/units/${m.id}.png`).then(i => Assets.units[m.id] = i)); }
+  // 원본 스프라이트 방향 보정: 자동 추정(dx)이 칼 휘두름 때문에 틀린 유닛이 있어 명시 (+1 오른쪽, -1 왼쪽)
+  const FACE = { 'ng-boy': 1, 'ng-girl': 1, 'vx-mf': 1, 'vx-dk': 1, 'vx-mage': 1, 'uf-archer': 1, 'uf-gunner': -1, 'uf-knight': 1, 'uf-spearman': 1 };
+  for (const m of um) { const f = m.id.startsWith('lm-') ? 1 : FACE[m.id]; if (f) m.dx = f * (Math.abs(m.dx) || 1); }
   for (const m of em) { Assets.meta[m.id] = m; jobs.push(img(`assets/enemies/${m.id}.png`).then(i => Assets.units[m.id] = i)); }
   for (const n of FXN) jobs.push(img(`assets/fx/${n}.png`).then(i => Assets.fx[n] = i));
   let d = 0; for (const j of jobs) j.then(() => onProgress && onProgress(++d / jobs.length));
