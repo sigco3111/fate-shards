@@ -30,7 +30,7 @@ export function enemyUnit(kind, p, x, y, boss = 0) {
 export function buildWaves(r, s) {
   const reg = REGIONS[r], p = r * STAGES_PER_REGION + s, boss = s === STAGES_PER_REGION - 1;
   const rnd = mulberry(r * 97 + s * 13 + 5);
-  const waves = [], nW = Math.min(36, 3 + Math.floor(p * 0.3)) + (boss ? 2 : 0);
+  const waves = [], nW = Math.min(36, 3 + Math.floor(p * 0.2)) + (boss ? 2 : 0);
   for (let w = 0; w < nW; w++) {
     const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
     const list = [];
