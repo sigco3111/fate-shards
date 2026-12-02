@@ -1,3 +1,4 @@
+if (process.env.RWD) globalThis.RWD = +process.env.RWD; if (process.env.DIFF) globalThis.DIFF = +process.env.DIFF; if (process.env.LATE) globalThis.LATE = +process.env.LATE;
 import { Battle, buildWaves, allyFromRoster } from '../js/battle.js';
 import { CLASSES, lvCost, stageReward, capacity, ratioOf, MAX_LV, REQS } from '../js/data.js';
 const byKo = n => CLASSES.find(c => c.ko === n);
@@ -27,12 +28,15 @@ function achGive() { if (!ACH) return; const cl = clear.size, own = Object.keys(
   for (const [k, ok, rw] of L) if (ok && !achGiven.has(k)) { achGiven.add(k); odd += rw; } }
 const SR = +process.env.SR || 0; // 시작 지역 건너뛰기: 이전 지역 클리어+고레벨 보유 상태로 가정(막힘 검사용)
 if (SR) { for (let r = 0; r < SR; r++) for (let s = 0; s < 8; s++) clear.add(r + '-' + s); order.slice(0, 18).forEach((id, i) => owned[id] = Math.min(99, 99 - (i % 4) * 8)); odd = 5000; }
-for (let r = SR; r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
+import fs from 'fs';
+if (process.env.LOAD && fs.existsSync(process.env.LOAD)) { const st = JSON.parse(fs.readFileSync(process.env.LOAD)); for (const k of Object.keys(owned)) delete owned[k]; Object.assign(owned, st.owned); odd = st.odd; battles = st.battles || 0; totalT = st.totalT || 0; for (const c of st.clear) clear.add(c); }
+for (let r = +(process.env.START || SR); r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
   let tries = 0, ok = false;
   while (!ok && tries < 40) { const res = fight(r, s); tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); achGive(); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
   if (s === 7 || !ok) console.log('region', r + 1, 'tries', tries, 'min', Math.round(totalT / 60), ok ? 'ok' : 'STUCK');
   rep.push([r + 1, s + 1, tries, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i]))), Object.keys(owned).length]);
   if (!ok) break;
 }
+if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, JSON.stringify({ owned, odd, clear: [...clear], battles, totalT }));
 for (const x of rep) console.log("ROW", x.join(" "));
 console.log('battles', battles, 'minutes@1x', Math.round(totalT / 60), 'owned', Object.keys(owned).length);
