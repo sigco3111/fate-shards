@@ -15,3 +15,4 @@ const al = ids.map((id, i) => { const c = CLASSES.find(c => c.id === id); return
 const b = new Battle(al, buildWaves(R, S), { seed: 5 + (+process.env.SEED || 0) }); let t = 0; while (!b.result && t < 400) { b.update(1 / 30); t += 1 / 30; }
 console.log(`R${R + 1}-${S + 1} Lv${LV} ${ids.length}명 결과 ${b.result} ${t.toFixed(0)}초`);
 for (const [k, v] of Object.entries(stat)) console.log(k.padEnd(10), '등장', String(v.spawned).padStart(3), '평타', String(v.atk).padStart(4), '스킬', String(v.skill).padStart(3), '피해적중', String(v.dmgOut).padStart(4), '생존초', v.aliveS.toFixed(0).padStart(5), '1체당 평타', (v.atk / Math.max(1, v.spawned)).toFixed(1));
+if (!b.result) console.log('종료 시 아군', b.allies.map(a => a.ko + ':' + Math.round(a.hp) + '@' + a.x + ',' + a.y).join(' '), '| 적', b.enemies.map(e => e.ko + '@' + e.x + ',' + e.y + ':' + e.state).join(' '));
