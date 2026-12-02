@@ -2,7 +2,7 @@
 import { PFX } from './pfxmeta.js';
 import { applyEquip } from './items.js';
 import { COND, ensureSlots, defaultSlots } from './macro.js';
-import { GX, GY, GCD_TIME, CLS, ENEMY, lvMult, derive, DEF_CAP, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
+import { GX, GY, GCD_TIME, CLS, CLASSES, skillsFor, ENEMY, lvMult, derive, DEF_CAP, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
 // 평타 휘두르기 이펙트(클래스 스프라이트 id별). 배열이면 번갈아 사용
@@ -26,6 +26,17 @@ export function makeUnit(def, team, x, y, lv, extra = {}) {
   u.hp = u.maxhp; return u;
 }
 export function allyFromRoster(cls, lv, x, y, macro, skills, equip) { const u = makeUnit({ ...cls, sprite: cls.id }, 'a', x, y, lv, { macro }); if (equip) applyEquip(u, equip); const l = skills || [cls.sk, cls.sk2]; u.skl = l.filter(Boolean).map((s, i) => ({ s, cd: s.cd * 0.4 })); u.sk = u.skl[0].s; u.cdS = u.skl[0].cd; u.skl[0].cd = 0; return u; }
+export function classFoe(cid, lv, x, y) {
+  const cls = CLS[cid]; const u = makeUnit({ ...cls, sprite: cls.id }, 'e', x, y, lv, {}); u.tr = []; u.face = 1;
+  const l = skillsFor(cls, { [cid]: lv }).filter(Boolean); u.skl = l.map((s, i) => ({ s, cd: s.cd * 0.5 })); if (u.skl.length) { u.sk = u.skl[0].s; u.cdS = u.skl[0].cd; u.skl[0].cd = 0; } u.sumT = 6; return u;
+}
+// 투기장: 상대 팀은 직업 유닛. 값은 내 설정(추정)
+export function buildArena(rank, avgLv, seed) {
+  const rnd = mulberry(seed * 31 + rank), ids = CLASSES.map(c => c.id), n = Math.min(8, 4 + Math.floor(rank / 2));
+  const lv = Math.max(1, Math.round(avgLv * Math.min(1.6, 0.9 + rank * 0.05)));
+  const list = []; for (let i = 0; i < n; i++) list.push({ kind: 'cls:' + ids[Math.floor(rnd() * ids.length)], lv, boss: 0 });
+  return { waves: [list], p: 0, boss: false, arena: true };
+}
 export function enemyUnit(kind, p, x, y, boss = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
@@ -83,7 +94,7 @@ export class Battle {
     for (const e of list) {
       let c = cells.find(([x, y]) => !this.occ[y][x] && !used.includes(x + ',' + y)); if (!c) break;
       used.push(c[0] + ',' + c[1]);
-      const u = enemyUnit(e.kind, this.p, c[0], c[1], e.boss); u.spawnT = 0.5; u.face = 1;
+      const u = e.kind.startsWith('cls:') ? classFoe(e.kind.slice(4), e.lv || 1, c[0], c[1]) : enemyUnit(e.kind, this.p, c[0], c[1], e.boss); u.spawnT = 0.5; u.face = 1;
       this.units.push(u); this.occ[c[1]][c[0]] = u;
       this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
     }
