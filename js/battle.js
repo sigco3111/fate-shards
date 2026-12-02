@@ -137,7 +137,7 @@ export class Battle {
     }
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
-    for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.pct ? Math.max(1, Math.round(u.hp * d.pct)) : d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
+    for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.pct ? Math.max(1, Math.round(u.hp * d.pct)) : d.v, d.src, { dot: true, pure: d.pct ? true : false }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
     if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
     u.cdA -= dt * u.speed; u.cdS -= dt * u.speed; if (u.skl) for (let i = 1; i < u.skl.length; i++) u.skl[i].cd -= dt * u.speed; if (u.retreat > 0) u.retreat -= dt;
     if (u.stun > 0) { u.stun -= dt; if (u.state === 'atk') { u.state = 'idle'; u.pend = null; } u.state = u.state === 'hit' ? 'hit' : 'idle'; return; }
