@@ -100,7 +100,7 @@ export class Battle {
       this.units.push(u); this.occ[c[1]][c[0]] = u;
       this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
     }
-    this.announce = { t: 0, txt: this.boss && this.wave === this.waves.length - 1 ? '보스 출현!' : `웨이브 ${this.wave + 1}/${this.waves.length}` };
+    this.sfx.push('wave'); this.announce = { t: 0, txt: this.boss && this.wave === this.waves.length - 1 ? '보스 출현!' : `웨이브 ${this.wave + 1}/${this.waves.length}` };
   }
   update(dt) {
     if (this.result) return;
@@ -133,7 +133,7 @@ export class Battle {
     if (u.spawnT > 0) { u.spawnT -= dt; return; }
     if (u.life) { u.life -= dt; if (u.life <= 0) { this.kill(u, null, true); return; } }
     if (u.tr && u.tr.length && u.team === 'e') {
-      if (u.tr.includes('enrage') && !u.enr && u.hp < u.maxhp * 0.35) { u.enr = 1; u.atk *= 1.5; u.mag *= 1.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: '분노!', c: '#ff7a5a', ox: 0 }); this.pfx('status-rage', u.x, u.y, 1, null); }
+      if (u.tr.includes('enrage') && !u.enr && u.hp < u.maxhp * 0.35) { u.enr = 1; u.atk *= 1.5; u.mag *= 1.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: '분노!', c: '#ff7a5a', ox: 0 }); this.pfx('status-rage', u.x, u.y, 1, null); this.sfx.push('rage'); }
       if (u.tr.includes('charge')) { if (u.chg == null) { u.chg = 2.5; u.mv0 = u.mv; u.mv *= 2.2; } else if (u.chg > 0 && (u.chg -= dt) <= 0) u.mv = u.mv0; }
       if (u.tr.includes('regen') && u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt);
       if (u.hidden && this.allies.some(a => dist(a, u) <= 2.4)) { u.hidden = false; this.pfx('arcane-blink-in', u.x, u.y, 0.7, null); this.pop.push({ x: u.x, y: u.y, t: 0, txt: '은신 해제', c: '#ffd0ff', ox: 0 }); }
@@ -312,12 +312,12 @@ export class Battle {
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
-    if (t.boss && t.team === 'e') this.pfx('explosions-small-explosion', t.x, t.y, 1.2, null);
+    if (t.boss && t.team === 'e') { this.pfx('explosions-small-explosion', t.x, t.y, 1.2, null); this.sfx.push('boom'); }
     this.sfx.push('die'); t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
     if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
     if (t.team === 'e') this.kills++;
   }
-  heal(t, amt, by) { if (by && by.pas && by.pas.heal) amt *= 1 + by.pas.heal; if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
+  heal(t, amt, by) { if (by && by.pas && by.pas.heal) amt *= 1 + by.pas.heal; if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.sfx.push('heal'); this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
   addFx(n, x, y, s = 1, z = 15, src = null) {
     if (n.startsWith('pfx:')) { this.pfx(n.slice(4), x, y, s, src); return; }
     this.fx.push({ n, x, y, t: 0, s, z, dur: 1.2 });
