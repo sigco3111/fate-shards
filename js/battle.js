@@ -1,7 +1,10 @@
 // 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
+import { PFX } from './pfxmeta.js';
 import { GX, GY, CLS, ENEMY, lvMult, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
+// 평타 휘두르기 이펙트(클래스 스프라이트 id별). 배열이면 번갈아 사용
+const SWING = { 'lm-mw3': ['melee-sword-slash'], 'lm-fw': ['impacts-blunt-hit'], 'lm-hk': ['melee-sword-slash', 'melee-double-slash'], 'lm-hk2': ['melee-sword-slash', 'melee-double-slash'], 'lm-mw': ['melee-sword-slash', 'melee-double-slash'], 'lm-kg': ['melee-sword-slash'], 'uf-knight': ['melee-double-slash'], 'uf-spearman': ['melee-thrust'], 'ng-boy': ['melee-claw-swipe'], 'ng-girl': ['melee-dagger-flurry'], 'lm-mh3': ['melee-dagger-flurry'], 'vx-dk': ['melee-spin-slash'], 'lm-mw2': ['impacts-blunt-hit'] };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const DEFAULT_MACRO = () => ({ tgt: null, stance: 'attack', skill: 'auto', r1: ['none', 'none'], r2: ['none', 'none'] });
 // 규칙 조건: self30(자신 HP 30% 이하) enemy3(적 3명 이상) boss(보스 생존) ally50(아군 HP 50% 이하 존재) 행동: retreat skillnow focuslow focusboss
@@ -206,8 +209,8 @@ export class Battle {
     if (u.dead) return; if (tgt.dead) { tgt = this.pickTarget(u, this.foes(u)); if (!tgt) return; }
     const dmg = this.dmgOf(u, 1);
     if (u.rng > 2.4 || u.proj) {
-      this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.12, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: () => { if (!tgt.dead) this.hurt(tgt, dmg, u); } });
-    } else this.hurt(tgt, dmg, u);
+      this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.12, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: () => { if (!tgt.dead) this.hurt(tgt, dmg, u, { basic: true }); } });
+    } else this.hurt(tgt, dmg, u, { basic: true });
     // 힐러 계열: 약한 평타
   }
   // 피해 계산
@@ -217,31 +220,56 @@ export class Battle {
     let dmg = o.pure ? raw : raw * (100 / (100 + df * 3));
     let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < 0.1) { dmg *= 1.5; crit = true; }
     dmg = Math.max(1, Math.round(dmg));
-    if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
+    const sh0 = t.shield; if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
     t.hp -= dmg; t.flash = 0.12; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
     this.pop.push({ x: t.x, y: t.y, t: 0, txt: String(dmg), c: t.team === 'a' ? '#ff8080' : (crit ? '#ffe066' : '#ffffff'), big: crit, ox: (this.rand() - 0.5) * 14 });
     this.sfx.push('hit');
-    this.sfx.push('hit'); if (!o.noFx) this.fx.push({ n: 'hit_spark', x: t.x, y: t.y, t: 0, s: 0.9, z: 20, dur: 0.4 });
+    if (!o.noFx) this.hitFx(t, src, o, crit, sh0 > 0 && dmg <= 0);
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
+    if (t.boss && t.team === 'e') this.pfx('impacts-impact-frame', t.x, t.y, 0.9, null);
     this.sfx.push('die'); t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
     if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
     if (t.team === 'e') this.kills++;
   }
   heal(t, amt) { if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
-  addFx(n, x, y, s = 1, z = 15) { this.fx.push({ n, x, y, t: 0, s, z, dur: 1.2 }); }
+  addFx(n, x, y, s = 1, z = 15, src = null) {
+    if (n.startsWith('pfx:')) { this.pfx(n.slice(4), x, y, s, src); return; }
+    this.fx.push({ n, x, y, t: 0, s, z, dur: 1.2 });
+  }
+  // pixelfx 스프라이트시트 이펙트. melee-* 는 공격자 쪽(대상 방향 35%)에서 시작해 대상 쪽으로 휘두름, impacts-* 는 대상 위치에 터짐.
+  pfx(k, x, y, s = 1, src = null) {
+    if (this.fx.length > 60) return;
+    let flip = false, ax = x, ay = y;
+    if (src) { flip = ((x - y) - (src.x - src.y)) < 0 || (((x - y) === (src.x - src.y)) && src.face > 0); if (k.startsWith('melee-')) { ax = src.x + (x - src.x) * 0.35; ay = src.y + (y - src.y) * 0.35; } }
+    const m = PFX[k]; const dur = m ? m.frames / m.fps + 0.05 : 0.8;
+    this.fx.push({ n: 'pfx', k, x: ax, y: ay, t: 0, s, z: 25, flip, dur });
+  }
+  hitFx(t, src, o, crit, parried) {
+    if (parried) { this.pfx('impacts-parry', t.x, t.y, 0.6, src); return; }
+    if (crit) { this.pfx('impacts-crit-hit', t.x, t.y, 0.7, src); return; }
+    if (o.basic && src) {
+      const ranged = src.rng > 2.4 || src.proj;
+      if (ranged) { this.pfx(src.proj && src.rng <= 4.6 ? 'impacts-hit-spark' : 'impacts-bullet-impact', t.x, t.y, src.proj && src.rng <= 4.6 ? 0.75 : 0.65, src); return; }
+      const arr = SWING[src.sprite] || (src.team === 'e' ? (src.boss ? ['impacts-blunt-hit'] : ['melee-claw-swipe']) : ['melee-sword-slash']);
+      const k = arr[(src.swing = (src.swing || 0) + 1) % arr.length]; this.pfx(k, t.x, t.y, k.startsWith('impacts') ? 0.7 : 0.8, src);
+      if (!k.startsWith('impacts')) this.pfx('impacts-hit-spark', t.x, t.y, 0.7, src);
+      return;
+    }
+    this.pfx('impacts-hit-spark', t.x, t.y, 0.7, src);
+  }
   inRadius(c, list, r) { return list.filter(f => Math.hypot(f.x - c.x, f.y - c.y) <= r); }
   // 스킬 실행
   trySkill(u, foes) {
     const s = u.sk, fr = this.friends(u);
     const castAt = (fn, tgt) => { u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
     const K = s.k;
-    if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1); }, a); }
-    if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8); } }); }
-    if (K === 'shield') { if (s.self) return castAt(() => { u.shield = u.maxhp * s.m; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1); }); const need = fr.some(x => !x.shield); if (!need) return false; return castAt(() => { for (const a of fr) { a.shield = a.maxhp * s.m; a.shieldT = s.dur; this.addFx(s.fx, a.x, a.y, 0.8); } }); }
-    if (K === 'buff') { if (!foes.length) return false; return castAt(() => { for (const a of fr) { a.buffs.push({ stat: s.stat, v: s.v, t: s.dur }); if (s.atk2) a.buffs.push({ stat: 'atk', v: s.atk2, t: s.dur }); this.addFx(s.fx, a.x, a.y, 0.8); } }); }
-    if (K === 'taunt') { const near = this.inRadius(u, foes, s.r); if (!near.length) return false; return castAt(() => { for (const e of this.inRadius(u, this.foes(u), s.r)) e.taunt = { by: u, t: s.dur }; u.shield = u.maxhp * s.shield; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1.3); }); }
+    if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1, 15, u); }, a); }
+    if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
+    if (K === 'shield') { if (s.self) return castAt(() => { u.shield = u.maxhp * s.m; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1, 15, u); }); const need = fr.some(x => !x.shield); if (!need) return false; return castAt(() => { for (const a of fr) { a.shield = a.maxhp * s.m; a.shieldT = s.dur; this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
+    if (K === 'buff') { if (!foes.length) return false; return castAt(() => { for (const a of fr) { a.buffs.push({ stat: s.stat, v: s.v, t: s.dur }); if (s.atk2) a.buffs.push({ stat: 'atk', v: s.atk2, t: s.dur }); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
+    if (K === 'taunt') { const near = this.inRadius(u, foes, s.r); if (!near.length) return false; return castAt(() => { for (const e of this.inRadius(u, this.foes(u), s.r)) e.taunt = { by: u, t: s.dur }; u.shield = u.maxhp * s.shield; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1.3, 15, u); }); }
     if (K === 'summon') { if (fr.filter(x => x.summon).length >= 4) return false; if (!foes.length) return false; return castAt(() => {
       const cells = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.freeCell(u.x + dx, u.y + dy)) cells.push([u.x + dx, u.y + dy]);
       cells.sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y));
@@ -263,7 +291,7 @@ export class Battle {
             let m = s.m; if (K === 'exec' && e.hp / e.maxhp <= s.thr) m = s.bonus;
             tot += this.hurt(e, this.dmgOf(u, m), u, { noFx: false }); if (K === 'stunaoe') e.stun = Math.max(e.stun, s.stun);
           }
-          this.addFx(s.fx, tgt.x, tgt.y, s.r ? 1.3 : 1);
+          this.addFx(s.fx, tgt.x, tgt.y, s.r ? 1.3 : 1, 15, u);
           if (K === 'drain') this.heal(u, tot);
           if (s.heal) this.heal(u, u.maxhp * s.heal);
           if (s.healAlly) for (const a of this.inRadius(u, this.friends(u), s.r + 1)) this.heal(a, a.maxhp * s.healAlly);
@@ -275,25 +303,25 @@ export class Battle {
       if (u.dead) return; const t = this.pickTarget(u, this.foes(u)); if (!t) return;
       // 대상 뒤(적 진영 쪽) 빈칸으로 이동
       let best = null, bs = 1e9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = t.x + dx, ny = t.y + dy; if ((dx || dy) && this.freeCell(nx, ny)) { const sc = (u.team === 'a' ? -ny : ny) + Math.random() * 0.2; if (sc < bs) { bs = sc; best = [nx, ny]; } } }
-      if (best) { this.occ[u.y][u.x] = null; this.addFx('teleport', u.x, u.y, 0.9); u.x = u.tx = u.sx = u.fx = best[0]; u.y = u.ty = u.sy = u.fy = best[1]; this.occ[u.y][u.x] = u; this.addFx('teleport', u.x, u.y, 0.9); }
-      this.faceTo(u, t); this.hurt(t, this.dmgOf(u, s.m), u); this.addFx(s.fx, t.x, t.y, 1.2);
+      if (best) { this.occ[u.y][u.x] = null; this.addFx('pfx:arcane-blink-out', u.x, u.y, 0.8); u.x = u.tx = u.sx = u.fx = best[0]; u.y = u.ty = u.sy = u.fy = best[1]; this.occ[u.y][u.x] = u; this.addFx('pfx:arcane-blink-in', u.x, u.y, 0.8); }
+      this.faceTo(u, t); this.hurt(t, this.dmgOf(u, s.m), u); this.addFx(s.fx, t.x, t.y, 1.2, 15, u);
     }, tgt);
     if (K === 'multi') return castAt(() => {
       if (u.dead) return; let list = this.foes(u).slice(); if (!list.length) return;
       list.sort((a, b) => dist(u, a) - dist(u, b)); const n = s.hits;
       for (let i = 0; i < n; i++) {
         const e = s.near ? list[i % Math.min(list.length, 3)] : list[i % list.length]; if (!e) break;
-        const dly = i * 0.08; setTimeout0(this, dly, () => { if (u.dead || e.dead) return; if (u.proj || u.rng > 2.4) this.proj.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, dur: 0.18, kind: u.proj || 'arrow', cb: () => { if (!e.dead) this.hurt(e, this.dmgOf(u, s.m), u); } }); else { this.hurt(e, this.dmgOf(u, s.m), u); this.addFx(s.fx, e.x, e.y, 0.8); } });
+        const dly = i * 0.08; setTimeout0(this, dly, () => { if (u.dead || e.dead) return; if (u.proj || u.rng > 2.4) this.proj.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, dur: 0.18, kind: u.proj || 'arrow', cb: () => { if (!e.dead) this.hurt(e, this.dmgOf(u, s.m), u); } }); else { this.hurt(e, this.dmgOf(u, s.m), u); this.addFx(s.fx, e.x, e.y, 0.8, 15, u); } });
       }
     }, tgt);
     if (K === 'chain') return castAt(() => {
       if (u.dead) return; let cur = tgt.dead ? this.pickTarget(u, this.foes(u)) : tgt; const hit = new Set(); const pts = [{ x: u.x, y: u.y }];
-      for (let i = 0; i < s.hits && cur; i++) { hit.add(cur); this.hurt(cur, this.dmgOf(u, s.m), u); pts.push({ x: cur.x, y: cur.y }); const nxt = this.foes(u).filter(e => !hit.has(e)).sort((a, b) => dist(cur, a) - dist(cur, b))[0]; cur = nxt; }
+      for (let i = 0; i < s.hits && cur; i++) { hit.add(cur); this.hurt(cur, this.dmgOf(u, s.m), u, { noFx: true }); this.pfx('lightning-zap-hit', cur.x, cur.y, 0.8, null); pts.push({ x: cur.x, y: cur.y }); const nxt = this.foes(u).filter(e => !hit.has(e)).sort((a, b) => dist(cur, a) - dist(cur, b))[0]; cur = nxt; }
       this.fx.push({ n: 'chain', pts, t: 0, dur: 0.5, z: 30 });
     }, tgt);
     if (K === 'poison') return castAt(() => {
       if (u.dead) return; const t = tgt.dead ? this.pickTarget(u, this.foes(u)) : tgt; if (!t) return;
-      this.proj.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t: 0, dur: 0.3, kind: 'flask', cb: () => { for (const e of this.inRadius(t, this.foes(u), s.r)) e.dots.push({ v: this.dmgOf(u, s.m), t: s.ticks, tick: 1, src: u }); this.addFx(s.fx, t.x, t.y, 1.4); } });
+      this.proj.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t: 0, dur: 0.3, kind: 'flask', cb: () => { for (const e of this.inRadius(t, this.foes(u), s.r)) e.dots.push({ v: this.dmgOf(u, s.m), t: s.ticks, tick: 1, src: u }); this.addFx(s.fx, t.x, t.y, 1.4, 15, u); } });
     }, tgt);
     return false;
   }

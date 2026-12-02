@@ -5,3 +5,4 @@
 - Ninja Adventure / Ninja Girl free sprites (OpenGameArt), CC0
 Original game assets from Mystery of Fortune 2 are NOT included.
 - UI skin: Kenney Fantasy UI Borders (CC0) 9-slice frames via tools/build_ui.py
+- 전투 이펙트: pixelfx (https://github.com/patch-gg/pixelfx), Copyright (c) 2026 Patch, Hugo Duprez, MIT License. 전문: assets/pfx/LICENSE-pixelfx-MIT.txt. tools/build_pfx.py 로 스프라이트시트 32종을 가공(프레임 간격 줄임)해 사용.

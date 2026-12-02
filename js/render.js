@@ -1,3 +1,4 @@
+import { PFX } from './pfxmeta.js';
 import { GX, GY, inForm } from './data.js';
 export const TW = 64, TH = 32, SPR_H = 52;
 export const UP_CAP = 1.55;   // 작은 도트 스프라이트는 이 배율 이상 확대하지 않음 (픽셀 크기 통일)
@@ -9,7 +10,7 @@ const rawIso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
 export const unIso = (px, py) => { const a = (px + CAMX - OX) / (TW / 2), b = (py + CAMY - OY) / (TH / 2); return [(a + b) / 2 - 0.5 + 0.5, (b - a) / 2 - 0.5 + 0.5]; };
 const FXN = ['arrow', 'dust_puff', 'explosion', 'fireball', 'frost_shard', 'heal', 'hit_spark', 'level_up', 'lightning', 'magic_circle', 'poison_cloud', 'shield_bubble', 'slash', 'smoke', 'sparkle', 'teleport', 'venom_spit'];
 const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
-export const Assets = { units: {}, meta: {}, fx: {}, ready: false };
+export const Assets = { units: {}, meta: {}, fx: {}, pfx: {}, ready: false };
 export async function loadAssets(onProgress) {
   const [um, em] = await Promise.all([fetch('assets/units.json').then(r => r.json()), fetch('assets/enemies.json').then(r => r.json())]);
   const jobs = [];
@@ -18,6 +19,7 @@ export async function loadAssets(onProgress) {
   const FACE = { 'ng-boy': 1, 'ng-girl': 1, 'vx-mf': 1, 'vx-dk': 1, 'vx-mage': 1, 'uf-archer': 1, 'uf-gunner': -1, 'uf-knight': 1, 'uf-spearman': 1 };
   for (const m of um) { const f = m.id.startsWith('lm-') ? 1 : FACE[m.id]; if (f) m.dx = f * (Math.abs(m.dx) || 1); }
   for (const m of em) { Assets.meta[m.id] = m; jobs.push(img(`assets/enemies/${m.id}.png`).then(i => Assets.units[m.id] = i)); }
+  for (const n of Object.keys(PFX)) jobs.push(img(`assets/pfx/${n}.png`).then(i => Assets.pfx[n] = i).catch(() => 0));
   for (const n of FXN) jobs.push(img(`assets/fx/${n}.png`).then(i => Assets.fx[n] = i));
   let d = 0; for (const j of jobs) j.then(() => onProgress && onProgress(++d / jobs.length));
   await Promise.all(jobs); Assets.ready = true;
@@ -115,6 +117,11 @@ export class Renderer {
   }
   drawFx(f) {
     const ctx = this.ctx;
+    if (f.n === 'pfx') {
+      const m = PFX[f.k], im = Assets.pfx[f.k]; if (!m || !im) return; const k = Math.min(m.frames - 1, Math.floor(f.t * m.fps)); if (f.t * m.fps >= m.frames) return;
+      const [cx, cy] = iso(f.x + .5, f.y + .5), sc = (f.s || 1) * 1.35; ctx.save(); ctx.translate(cx, cy + 2); ctx.scale(f.flip ? -1 : 1, 1); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(im, (k % m.cols) * m.fw, Math.floor(k / m.cols) * m.fh, m.fw, m.fh, -m.px * sc, -m.py * sc, m.fw * sc, m.fh * sc); ctx.restore(); return;
+    }
     if (f.n === 'chain') { ctx.save(); ctx.strokeStyle = `rgba(190,230,255,${1 - f.t / f.dur})`; ctx.lineWidth = 3; ctx.shadowColor = '#7fd0ff'; ctx.shadowBlur = 10; ctx.beginPath(); f.pts.forEach((p, i) => { const [x, y] = iso(p.x + .5, p.y + .5); const yy = y - 20; if (i === 0) ctx.moveTo(x, yy); else { const [px, py] = iso(f.pts[i - 1].x + .5, f.pts[i - 1].y + .5); for (let k = 1; k <= 4; k++) ctx.lineTo(px + (x - px) * k / 4 + (k < 4 ? (Math.random() - .5) * 14 : 0), py - 20 + (yy - py + 20) * k / 4 + (k < 4 ? (Math.random() - .5) * 14 : 0)); } }); ctx.stroke(); ctx.restore(); return; }
     const im = Assets.fx[f.n === 'lightning' ? 'lightning' : f.n]; if (!im) return; const h = im.height, n = Math.round(im.width / h); const k = Math.min(n - 1, Math.floor(f.t * 1000 / 70)); if (f.t * 1000 / 70 >= n) return;
     const [cx, cy] = iso(f.x + .5, f.y + .5); const s = (f.s || 1) * (h <= 32 ? 1.8 : 1.3);
