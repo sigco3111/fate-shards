@@ -47,7 +47,7 @@ function buildTitle() {
   const el = h('div', { id: 'title', class: 'screen hidden' }, hero, logoEl(), h('div', { class: 'sub' }, '오드를 모아 25클래스를 이끌고 파편의 비밀을 쫓아라'),
     h('button', { class: 'btn gold', onclick: () => enterHub() }, Object.keys(G.clear).length ? '이어하기' : '모험 시작'),
     h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { SV.reset(); G = SV.load(); toast('초기화했어요'); buildTitle2(); } } }, '처음부터'),
-    h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0)'));
+    h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0). 전투 배경과 월드맵은 이미지 생성 도구로 제작'));
   app.append(el);
   const ctx = hero.getContext('2d'); const ids = ['lm-hk', 'lm-ew', 'lm-hu2', 'lm-wz', 'lm-fw', 'lm-mh3'];
   (function loop(t) { if (!el.classList.contains('hidden')) { ctx.clearRect(0, 0, 840, 400); ids.forEach((id, i) => { const m = Assets.meta[id]; if (m) { const x = 100 + i * 130, y = 330 - (i % 2) * 20; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 40, 12, 0, 0, 7); ctx.fill(); import('./render.js').then(R => R.drawSprite(ctx, id, 'idle', t / 1000 + i * 0.2, x, y, { h: 170, face: i < 3 ? 1 : -1 })); } }); } requestAnimationFrame(loop); })(0);
@@ -66,10 +66,20 @@ function buildHub() {
   const zb = h('button', { class: 'btn ghost sm', style: 'margin-right:6px', onclick: () => { const on = !document.body.classList.contains('big'); document.body.classList.toggle('big', on); zb.textContent = on ? '가-' : '가+'; try { localStorage.setItem('fs.big', on ? '1' : '0'); } catch (e) { } sfx('ui'); } }, big0 ? '가-' : '가+');
   hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, zb, mb, oddEl), content, tabs); app.append(hub);
 }
+const TUT = [['모험', '월드맵의 거점을 눌러 지역을 고르고, 스테이지를 누르면 전투가 시작돼요. 전투는 자동으로 진행돼요.'], ['편성', '유닛을 고른 뒤 파란 칸을 눌러 배치해요. "자동 편성"과 "매크로 자동"으로 한 번에 정할 수도 있어요.'], ['부대', '전투에서 번 오드로 유닛을 강화해요. 레벨이 오르면 체력과 공격력이 늘어요.'], ['고용소', '새 직업을 영입해요. 조건을 채우면 더 강한 직업이 열려요. 전투 중에는 공명으로 스킬을 눌러 쓸 수 있어요.']];
+function showTut(i) {
+  const old = document.querySelector('#tut'); if (old) old.remove();
+  if (i >= TUT.length) { G.tut = 1; persist(); return; }
+  const [t, d] = TUT[i]; const last = i === TUT.length - 1;
+  const el = h('div', { id: 'tut' }, h('div', { class: 'box' }, h('h3', {}, `${t} (${i + 1}/${TUT.length})`), h('div', {}, d),
+    h('div', { class: 'btns' }, h('button', { class: 'btn ghost sm', onclick: () => { G.tut = 1; persist(); el.remove(); } }, '건너뛰기'), h('button', { class: 'btn gold sm', onclick: () => showTut(i + 1) }, last ? '시작하기' : '다음'))));
+  app.append(el);
+}
 function renderHub() {
   oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
   content.innerHTML = ''; if (formLoop) { cancelAnimationFrame(formLoop); formLoop = 0; }
   if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else if (tab === 'hire') renderHire(); else renderUnits();
+  if (!G.tut && !params.get('all') && !document.querySelector('#tut')) showTut(0);
   persist();
 }
 // 월드맵: 큰 이미지 위의 지역 거점(스크롤/드래그로 이동). 좌표는 이미지 대비 비율(설계값)
