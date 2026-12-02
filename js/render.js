@@ -20,10 +20,11 @@ export async function loadAssets(onProgress) {
   const FACE = { 'ng-boy': 1, 'ng-girl': 1, 'vx-mf': 1, 'vx-dk': 1, 'vx-mage': 1, 'uf-archer': 1, 'uf-gunner': -1, 'uf-knight': 1, 'uf-spearman': 1 };
   for (const m of um) { const f = m.id.startsWith('lm-') ? 1 : FACE[m.id]; if (f) m.dx = f * (Math.abs(m.dx) || 1); }
   for (const m of em) { Assets.meta[m.id] = m; jobs.push(img(`assets/enemies/${m.id}.png`).then(i => Assets.units[m.id] = i)); }
-  for (const n of Object.keys(PFX)) jobs.push(img(`assets/pfx/${n}.png`).then(i => Assets.pfx[n] = i).catch(() => 0));
   for (const n of FXN) jobs.push(img(`assets/fx/${n}.png`).then(i => Assets.fx[n] = i));
   let d = 0; for (const j of jobs) j.then(() => onProgress && onProgress(++d / jobs.length));
   await Promise.all(jobs); Assets.ready = true;
+  // 이펙트 시트(628KB)는 부팅 후 백그라운드 로딩 — 그리기 쪽에서 미로딩 시 프레임 건너뜀
+  for (const n of Object.keys(PFX)) img(`assets/pfx/${n}.png`).then(i => Assets.pfx[n] = i).catch(() => 0);
 }
 const tmp = document.createElement('canvas'); const tctx = tmp.getContext('2d');
 export function drawSprite(ctx, id, anim, t, x, y, o = {}) {
