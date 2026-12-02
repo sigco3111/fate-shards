@@ -33,7 +33,12 @@ def pack(uid,an,out):
         meta['anims'][a]={'row':r,'n':len(cs[a]),'fps':FPS[a],'loop':a in('idle','run')}
     sheet.save(out+f'/{uid}.png',optimize=True); return meta
 def lmrun(d,sub,name='Run'):
-    base=f'{LN.L}{d}/{sub}/'; fs={x.lower():x for x in os.listdir(base)}
+    base=f'{LN.L}{d}/{sub}/'
+    if d=='wizard-pack':  # 프레임 폭 231 고정 (자동 분할이 Idle을 9칸으로 잘못 나눠 빈 프레임이 섞였음)
+        fs0={x.lower():x for x in os.listdir(base)}; p=fs0.get(name.lower()+'.png')
+        if p:
+            im=Image.open(base+p).convert('RGBA'); return [im.crop((i*231,0,(i+1)*231,im.height)) for i in range(im.width//231)]
+    fs={x.lower():x for x in os.listdir(base)}
     for c in (name.lower(),'walk','move'):
         if c+'.png' in fs: return LN.strip(base+fs[c+'.png'])
     return []
@@ -41,6 +46,7 @@ RUN={'lm-mw3':('medieval-warrior-pack-3','Medieval Warrior Pack 3/Sprites'),'lm-
 meta=[]
 for ko,en,pack_,an,uid in LN.U:
     an=dict(an)
+    if uid=='lm-wz': an['idle']=lmrun('wizard-pack','Wizard Pack','Idle')
     if uid in RUN: an['run']=lmrun(*RUN[uid])
     elif uid.startswith('uf-'):
         p=f'uf/sheet_{uid[3:]}.png'; an['run']=LN.grid(p,48,48,1)
