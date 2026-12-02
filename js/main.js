@@ -239,6 +239,7 @@ function loop(ts) {
   buildTitle(); buildHub(); buildBattle(); $('#loading').remove(); show('title'); requestAnimationFrame(loop);
   window.__fs = { get G() { return G; }, get run() { return battleRun; }, startStage, enterHub, renderHub, setTab: t => { tab = t; renderHub(); }, save: persist };
   if (params.get('all')) { for (const c of CLASSES) G.owned[c.id] = Math.max(G.owned[c.id] || 0, +params.get('lv') || 10); G.odd = 99999; }
+  if (params.get('rich')) { for (const k of Object.keys(G.owned)) G.owned[k] = Math.max(G.owned[k], +params.get('rich')); G.odd = 99999; }
   if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: 1 + i % 4, y: GY - 4 + Math.floor(i / 4) })); }
   if (params.get('go')) { const [r, s] = params.get('go').split('-').map(Number); startStage(r, s); }
   else if (params.get('tab')) { tab = params.get('tab'); if (params.get('unit')) selUnit = params.get('unit'); enterHub(); }
