@@ -75,11 +75,14 @@ let mapMode = 'world', mapScroll = null;
 const NODES = [[.19,.75],[.40,.46],[.19,.46],[.19,.23],[.36,.12],[.45,.27],[.28,.36],[.55,.40],[.87,.41],[.65,.32],[.63,.61],[.71,.11],[.85,.25],[.90,.065]];
 function worldMap(nr, ns) {
   const W = 1000, Hh = 750; const sc = h('div', { class: 'wmap' }); const inner = h('div', { class: 'wmi', style: `width:${W}px;height:${Hh}px` });
+  { const ns2 = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns2, 'svg'); svg.setAttribute('class', 'wpath'); svg.setAttribute('width', W); svg.setAttribute('height', Hh);
+    for (let r = 0; r < 13; r++) { const [a, b] = [NODES[r], NODES[r + 1]]; const l = document.createElementNS(ns2, 'path'); const mx = (a[0] + b[0]) / 2 * W + (r % 2 ? 24 : -24), my = (a[1] + b[1]) / 2 * Hh; l.setAttribute('d', `M${a[0] * W} ${a[1] * Hh} Q${mx} ${my} ${b[0] * W} ${b[1] * Hh}`); l.setAttribute('class', G.clear[r + '-7'] ? 'on' : ''); svg.append(l); }
+    inner.append(svg); }
   REGIONS.forEach((reg, r) => {
     const unlocked = r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0); const done = Array.from({ length: 8 }, (_, i) => G.clear[r + '-' + i] ? 1 : 0).reduce((a, b) => a + b, 0);
     const [fx, fy] = NODES[r];
     inner.append(h('div', { class: 'wn' + (unlocked ? '' : ' lock') + (done === 8 ? ' done' : '') + (r === nr ? ' cur' : '') + (selRegion === r ? ' sel' : ''), style: `left:${fx * W}px;top:${fy * Hh}px`, onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; mapScroll = [sc.scrollLeft, sc.scrollTop]; renderHub(); } } },
-      h('b', {}, unlocked ? r + 1 : '🔒'), h('span', {}, reg.ko), unlocked ? h('small', {}, `${done}/8`) : null));
+      r === nr ? h('em', { class: 'wm' }, '▼') : null, h('b', {}, unlocked ? r + 1 : '🔒'), h('span', {}, reg.ko), unlocked ? h('small', {}, `${done}/8`) : null));
   });
   sc.append(inner); content.append(h('div', { class: 'wmwrap' }, sc));
   requestAnimationFrame(() => { if (mapScroll) sc.scrollTo(mapScroll[0], mapScroll[1]); else { const [fx, fy] = NODES[Math.min(13, nr)]; sc.scrollTo(fx * W - sc.clientWidth / 2, fy * Hh - sc.clientHeight / 2); } });

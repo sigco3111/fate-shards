@@ -185,3 +185,9 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .wn.done b{background:#245a3a;border-color:#9be8b0}.wn.lock{opacity:.6}.wn.lock b{background:#2a2e3c;border-color:#6a7088;font-size:12px}
 .wn.cur b{animation:wnp 1.2s infinite}.wn.sel b{border-color:#fff;background:#3a5ac0}
 @keyframes wnp{50%{box-shadow:0 0 0 2px #0a0f20,0 0 12px 6px rgba(255,255,255,.75)}}
+
+.wpath{position:absolute;left:0;top:0;pointer-events:none}
+.wpath path{fill:none;stroke:rgba(10,15,32,.75);stroke-width:5;stroke-dasharray:3 9;stroke-linecap:round}
+.wpath path.on{stroke:#fff;stroke-width:5}
+.wn em.wm{font-style:normal;font-size:20px;color:#ffe45e;text-shadow:0 2px 0 #000,0 0 4px #000;animation:wmb .8s infinite alternate}
+@keyframes wmb{to{transform:translateY(-6px)}}
