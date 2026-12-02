@@ -1,4 +1,5 @@
 import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY, derive } from './data.js';
+import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
@@ -11,7 +12,8 @@ let G = SV.load(); let tab = 'map'; let selRegion = 0; let selUnit = null; let h
 const params = new URLSearchParams(location.search);
 export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
 const persist = () => SV.save(G);
-const macroOf = id => G.macros[id] || (G.macros[id] = DEFAULT_MACRO());
+const macroOf = id => ensureSlots(G.macros[id] || (G.macros[id] = DEFAULT_MACRO(CLS[id])), CLS[id]);
+const condOwned = () => (G.conds = G.conds || OWNED_DEFAULT());
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
 const partyMax = () => maxParty(SV.clearedCount(G));
 
@@ -96,10 +98,11 @@ function macroPanel(id) {
   const placed = G.form.find(f => f.id === id);
   return h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 배틀 매크로`), placed ? h('button', { class: 'btn ghost sm', onclick: () => { G.form = G.form.filter(f => f.id !== id); renderHub(); } }, '배치 해제') : null),
     h('div', { class: 'hint' }, `스킬 "${c.sk.n}": ${c.sk.d} (쿨 ${c.sk.cd}초)`),
-    h('div', { class: 'mrow' }, h('label', {}, '타깃'), sel([['', `기본 (${{ near: '가까운 적', low: '체력 낮은 적', boss: '보스 우선' }[c.tgt]})`], ['near', '가까운 적'], ['low', '체력 낮은 적'], ['ranged', '원거리 적 우선'], ['back', '뒷줄 적 우선'], ['boss', '보스 우선']], m.tgt || '', v => { m.tgt = v || null; persist(); })),
     h('div', { class: 'mrow' }, h('label', {}, '자세'), sel([['attack', '공격적'], ['kite', '거리 유지'], ['hold', '제자리 방어']], m.stance, v => { m.stance = v; persist(); })),
     h('div', { class: 'mrow' }, h('label', {}, '스킬'), sel([['auto', '자동 사용'], ['manual', '수동 (버튼)'], ['hold', '아껴두기']], m.skill, v => { m.skill = v; persist(); })),
-    [['r1', '규칙 1'], ['r2', '규칙 2']].map(([k, n]) => h('div', { class: 'mrow' }, h('label', {}, n), sel(RULE_CONDS, m[k][0], v => { m[k][0] = v; persist(); }), h('span', {}, '→'), sel(RULE_ACTS, m[k][1], v => { m[k][1] = v; persist(); }))));
+    h('div', { class: 'hint' }, '매크로 5칸: 위에서부터 조건에 맞는 대상이 있으면 행동을 해요. 조건 패널은 부대 탭 "주점"에서 사요.'),
+    [0, 1, 2, 3, 4].map(i => { const sl = m.slots[i]; const ow = condOwned(); const opts = [['', '(비어 있음)'], ...COND_LIST.filter(c => ow[c[0]] || (sl && sl.c === c[0])).map(c => [c[0], `[${c[2]}] ${c[1]}`])];
+      return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS, sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
 }
 // 부대(영입/강화)
 function renderUnits() {
@@ -114,6 +117,11 @@ function renderUnits() {
     grid.append(card);
   }
   content.append(grid);
+  // 주점: 조건 패널 구매
+  const ow = condOwned(); const shop = h('div', { class: 'panel' }, h('b', {}, '주점 · 조건 패널'), h('div', { class: 'hint' }, '매크로의 조건 패널을 사요. 보스를 처음 클리어하면 무료로 하나씩 받아요.'));
+  for (const c of COND_LIST.filter(c => c[3] > 0)) { const own = !!ow[c[0]];
+    shop.append(h('div', { class: 'mrow' }, h('label', { style: 'min-width:46px' }, c[2]), h('span', { style: 'flex:1' }, c[1]), own ? h('span', {}, '✓ 보유') : h('button', { class: 'btn sm', onclick: () => { if (G.odd < c[3]) return toast('오드가 부족해요'); G.odd -= c[3]; ow[c[0]] = 1; toast(`${c[1]} 구매`); persist(); renderHub(); } }, `◆${c[3]}`))); }
+  content.append(shop);
 }
 
 // ───────── 전투
@@ -159,6 +167,7 @@ function finish(b) {
   const br_ = battleRun; if (br_.rewarded) return; br_.rewarded = true; const p = br_.r * 8 + br_.s; const win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 }; G.stats.battles++;
   let rw = 0, first = false;
   if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first, b.waves.length); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
+  if (win && first && br_.s === 7) { const ow = condOwned(); const pool = COND_LIST.filter(c => c[3] > 0 && !ow[c[0]]); if (pool.length) { const c = pool[(br_.r * 7) % pool.length]; ow[c[0]] = 1; setTimeout(() => toast(`보스 보상: 조건 패널 [${c[1]}] 획득!`), 600); } }
   persist();
   const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
   resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
@@ -190,5 +199,5 @@ function loop(ts) {
   if (params.get('all')) { for (const c of CLASSES) G.owned[c.id] = Math.max(G.owned[c.id] || 0, +params.get('lv') || 10); G.odd = 99999; }
   if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: 1 + i % 4, y: GY - 4 + Math.floor(i / 4) })); }
   if (params.get('go')) { const [r, s] = params.get('go').split('-').map(Number); startStage(r, s); }
-  else if (params.get('tab')) { tab = params.get('tab'); enterHub(); }
+  else if (params.get('tab')) { tab = params.get('tab'); if (params.get('unit')) selUnit = params.get('unit'); enterHub(); }
 })();

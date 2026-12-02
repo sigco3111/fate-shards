@@ -1,12 +1,13 @@
 // 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
 import { PFX } from './pfxmeta.js';
+import { COND, ensureSlots, defaultSlots } from './macro.js';
 import { GX, GY, CLS, ENEMY, lvMult, derive, DEF_CAP, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
 // 평타 휘두르기 이펙트(클래스 스프라이트 id별). 배열이면 번갈아 사용
 const SWING = { 'lm-mw3': ['melee-sword-slash'], 'lm-fw': ['impacts-blunt-hit'], 'lm-hk': ['melee-sword-slash', 'melee-double-slash'], 'lm-hk2': ['melee-sword-slash', 'melee-double-slash'], 'lm-mw': ['melee-sword-slash', 'melee-double-slash'], 'lm-kg': ['melee-sword-slash'], 'uf-knight': ['melee-double-slash'], 'uf-spearman': ['melee-thrust'], 'ng-boy': ['melee-claw-swipe'], 'ng-girl': ['melee-dagger-flurry'], 'lm-mh3': ['melee-dagger-flurry'], 'vx-dk': ['melee-spin-slash'], 'lm-mw2': ['impacts-blunt-hit'] };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-export const DEFAULT_MACRO = () => ({ tgt: null, stance: 'attack', skill: 'auto', r1: ['none', 'none'], r2: ['none', 'none'] });
+export const DEFAULT_MACRO = def => ({ tgt: null, stance: 'attack', skill: 'auto', slots: defaultSlots(def), r1: ['none', 'none'], r2: ['none', 'none'] });
 // 규칙 조건: self30(자신 HP 30% 이하) enemy3(적 3명 이상) boss(보스 생존) ally50(아군 HP 50% 이하 존재) 행동: retreat skillnow focuslow focusboss
 export const RULE_CONDS = [['none', '(없음)'], ['self30', '자신 HP 30% 이하'], ['enemy3', '적 3명 이상'], ['boss', '보스가 있을 때'], ['ally50', '아군 HP 50% 이하']];
 export const RULE_ACTS = [['none', '(없음)'], ['retreat', '뒤로 물러남'], ['skillnow', '스킬 즉시 사용'], ['focuslow', '체력 낮은 적 집중'], ['focusboss', '보스 집중']];
@@ -19,7 +20,7 @@ export function makeUnit(def, team, x, y, lv, extra = {}) {
     sk: def.sk || null, lv, fly: !!def.fly, scale: def.scale || 1, boss: !!def.boss,
     state: 'idle', st: 0, face: team === 'a' ? -1 : 1, cdA: Math.random() * 0.5, cdS: def.sk ? def.sk.cd * 0.4 : 0, target: null,
     shield: 0, shieldT: 0, buffs: [], dots: [], stun: 0, taunt: null, flash: 0, kb: 0, dead: false, deadT: 0,
-    macro: extra.macro || DEFAULT_MACRO(), tgtMode: def.tgt || 'near', pend: null, retreat: 0, summon: !!extra.summon, life: extra.life || 0, manual: false,
+    macro: ensureSlots(extra.macro || DEFAULT_MACRO(def), def), tgtMode: def.tgt || 'near', pend: null, retreat: 0, summon: !!extra.summon, life: extra.life || 0, manual: false,
   };
   u.hp = u.maxhp; return u;
 }
@@ -136,6 +137,7 @@ export class Battle {
     const forced = foes.filter(f => u.taunt && u.taunt.by === f);
     if (forced.length) return forced[0];
     if (u.team === 'a' && this.focus && !this.focus.dead && foes.includes(this.focus)) return this.focus;
+    if (u.slotTgt && !u.slotTgt.dead && foes.includes(u.slotTgt)) return u.slotTgt;
     let mode = u.macro.tgt || u.tgtMode;
     for (const r of [u.macro.r1, u.macro.r2]) { if (r[0] !== 'none' && this.condTrue(u, r[0])) { if (r[1] === 'focuslow') mode = 'low'; if (r[1] === 'focusboss') mode = 'boss'; } }
     const d = f => dist(u, f);
@@ -153,13 +155,25 @@ export class Battle {
   think(u) {
     const foes = this.foes(u); if (!foes.length) { if (u.team === 'a' && u.hx !== undefined && (u.x !== u.hx || u.y !== u.hy) && !u.summon) this.stepToward(u, { x: u.hx, y: u.hy }); return; }
     const m = u.macro;
-    // 규칙: 후퇴
-    let retreat = u.retreat > 0, skillnow = false;
-    for (const r of [m.r1, m.r2]) { if (r[0] !== 'none' && this.condTrue(u, r[0])) { if (r[1] === 'retreat') retreat = true; if (r[1] === 'skillnow') skillnow = true; } }
-    // 스킬
-    if (u.sk && u.cdS <= 0 && (u.manual || skillnow || m.skill === 'auto')) {
-      if (this.trySkill(u, foes)) { u.manual = false; return; }
-    }
+    let retreat = u.retreat > 0, hold = false; u.slotTgt = null;
+    const fr = this.friends(u);
+    // 수동 스킬 버튼
+    if (u.manual && u.sk && u.cdS <= 0) { if (this.trySkill(u, foes)) { u.manual = false; return; } }
+    if (u.team === 'a' && !u.summon) {
+      // 매크로: 위에서부터 조건 패널이 대상을 찾으면 실행 패널 수행
+      for (const slot of m.slots) {
+        if (!slot || !COND[slot.c]) continue;
+        const t = COND[slot.c].fn(this, u, foes, fr, slot); if (!t) continue;
+        const isEnemy = t.team !== u.team;
+        if (slot.a === 'attack') { if (!isEnemy) continue; u.slotTgt = t; break; }
+        if (slot.a === 'skill') {
+          if (!u.sk || u.cdS > 0 || m.skill === 'hold') continue;
+          u.slotTgt = t; if (this.trySkill(u, foes)) { slot.used = true; return; } u.slotTgt = null; continue;
+        }
+        if (slot.a === 'retreat') { retreat = true; slot.used = true; break; }
+        if (slot.a === 'hold') { hold = true; slot.used = true; if (isEnemy) u.slotTgt = t; break; }
+      }
+    } else if (u.sk && u.cdS <= 0 && (m.skill === 'auto')) { if (this.trySkill(u, foes)) return; }
     let tgt = this.pickTarget(u, foes);
     // 힐러/지원은 부상 아군이 없고 적도 사거리 밖이면 전진
     u.target = tgt; if (!tgt) return;
@@ -172,7 +186,7 @@ export class Battle {
       else u.face = Math.sign((tgt.x - tgt.y) - (u.x - u.y)) || u.face;
       return;
     }
-    if (m.stance === 'hold') return;
+    if (m.stance === 'hold' || hold) return;
     this.stepToward(u, tgt);
   }
   freeCell(x, y) { return x >= 0 && y >= 0 && x < GX && y < GY && !this.occ[y][x]; }
@@ -227,7 +241,7 @@ export class Battle {
     let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < (src.crit || 0.08)) { dmg *= 1.5; crit = true; }
     dmg = Math.max(1, Math.round(dmg));
     const sh0 = t.shield; if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
-    t.hp -= dmg; t.flash = 0.12; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
+    t.hp -= dmg; t.flash = 0.12; if (src && src.team !== t.team) t.lastBy = src; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
     this.pop.push({ x: t.x, y: t.y, t: 0, txt: String(dmg), c: t.team === 'a' ? '#ff8080' : (crit ? '#ffe066' : '#ffffff'), big: crit, ox: (this.rand() - 0.5) * 14 });
     this.sfx.push('hit');
     if (!o.noFx) this.hitFx(t, src, o, crit, sh0 > 0 && dmg <= 0);
@@ -272,7 +286,7 @@ export class Battle {
     const ec = u.team === 'a' ? resonCost(s) : 0; if (this.reson < ec) { u.noReson = true; return false; } u.noReson = false;
     const castAt = (fn, tgt) => { this.reson -= ec; u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
     const K = s.k;
-    if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1, 15, u); }, a); }
+    if (K === 'heal') { const a = (u.slotTgt && u.slotTgt.team === u.team && !u.slotTgt.dead && u.slotTgt.hp < u.slotTgt.maxhp) ? u.slotTgt : fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1, 15, u); }, a); }
     if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
     if (K === 'shield') { if (s.self) return castAt(() => { u.shield = u.maxhp * s.m; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1, 15, u); }); const need = fr.some(x => !x.shield); if (!need) return false; return castAt(() => { for (const a of fr) { a.shield = a.maxhp * s.m; a.shieldT = s.dur; this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
     if (K === 'buff') { if (!foes.length) return false; return castAt(() => { for (const a of fr) { a.buffs.push({ stat: s.stat, v: s.v, t: s.dur }); if (s.atk2) a.buffs.push({ stat: 'atk', v: s.atk2, t: s.dur }); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
