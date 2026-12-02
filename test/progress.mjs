@@ -21,12 +21,12 @@ function spend() {
   }
 }
 let totalT = 0, battles = 0; const rep = [];
-for (let r = 0; r < 14; r++) for (let s = 0; s < 8; s++) {
+for (let r = 0; r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
   let tries = 0, ok = false;
   while (!ok && tries < 40) { const res = fight(r, s); tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
   if (s === 7 || !ok) console.log('region', r + 1, 'tries', tries, 'min', Math.round(totalT / 60), ok ? 'ok' : 'STUCK');
   rep.push([r + 1, s + 1, tries, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i])))]);
   if (!ok) break;
 }
-for (const x of rep) if (x[1] === 8 || x[4] !== 'ok' || x[2] > 4) console.log(x.join(' '));
+for (const x of rep) console.log("ROW", x.join(" "));
 console.log('battles', battles, 'minutes@1x', Math.round(totalT / 60), 'owned', Object.keys(owned).length);
