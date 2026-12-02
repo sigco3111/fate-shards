@@ -21,7 +21,9 @@ function spend() {
   }
 }
 let totalT = 0, battles = 0; const rep = [];
-for (let r = 0; r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
+const SR = +process.env.SR || 0; // 시작 지역 건너뛰기: 이전 지역 클리어+고레벨 보유 상태로 가정(막힘 검사용)
+if (SR) { for (let r = 0; r < SR; r++) for (let s = 0; s < 8; s++) clear.add(r + '-' + s); order.slice(0, 18).forEach((id, i) => owned[id] = Math.min(99, 99 - (i % 4) * 8)); odd = 5000; }
+for (let r = SR; r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
   let tries = 0, ok = false;
   while (!ok && tries < 40) { const res = fight(r, s); tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
   if (s === 7 || !ok) console.log('region', r + 1, 'tries', tries, 'min', Math.round(totalT / 60), ok ? 'ok' : 'STUCK');
