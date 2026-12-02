@@ -203,3 +203,7 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 @media(max-width:400px){.hud{gap:3px;padding-left:6px;padding-right:6px}.hud .t{flex:1 1 56px;min-width:56px;font-size:14px}.hud .w{font-size:10px}.hud button{min-width:26px;padding:0 2px;border-width:5px;font-size:11px}.hud button.on:before{content:''}}
 .uc .un{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 @media(max-width:400px){.uc .un{font-size:10px}}
+body.big .content{zoom:1.15}.top .btn:first-of-type{}
+.top .t{margin-right:auto}
+.top{gap:4px}.top .t{white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0;flex:1}.top .btn,.top button{white-space:nowrap;flex:none;min-width:0}
+@media(max-width:400px){.top .t{font-size:14px}.top .btn,.top button{padding:0 6px;font-size:12px}.top>div:last-child{white-space:nowrap;font-size:13px;flex:none}}

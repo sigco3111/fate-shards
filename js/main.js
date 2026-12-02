@@ -61,8 +61,10 @@ function buildHub() {
   const tt = h('div', { class: 't' }, '운명의 파편');
   content = h('div', { class: 'content' });
   const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대'], ['hire', '고용소']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
-  const mb = h('button', { class: 'btn ghost sm', style: 'margin-left:auto;margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
-  hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, mb, oddEl), content, tabs); app.append(hub);
+  const mb = h('button', { class: 'btn ghost sm', style: 'margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
+  const big0 = (() => { try { return localStorage.getItem('fs.big') === '1'; } catch (e) { return false; } })(); document.body.classList.toggle('big', big0);
+  const zb = h('button', { class: 'btn ghost sm', style: 'margin-right:6px', onclick: () => { const on = !document.body.classList.contains('big'); document.body.classList.toggle('big', on); zb.textContent = on ? '가-' : '가+'; try { localStorage.setItem('fs.big', on ? '1' : '0'); } catch (e) { } sfx('ui'); } }, big0 ? '가-' : '가+');
+  hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, zb, mb, oddEl), content, tabs); app.append(hub);
 }
 function renderHub() {
   oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
