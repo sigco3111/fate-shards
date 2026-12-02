@@ -1,0 +1,299 @@
+// 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
+import { GRID, CLS, ENEMY, lvMult, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
+
+let UID = 1;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const DEFAULT_MACRO = () => ({ tgt: null, stance: 'attack', skill: 'auto', r1: ['none', 'none'], r2: ['none', 'none'] });
+// 규칙 조건: self30(자신 HP 30% 이하) enemy3(적 3명 이상) boss(보스 생존) ally50(아군 HP 50% 이하 존재) 행동: retreat skillnow focuslow focusboss
+export const RULE_CONDS = [['none', '(없음)'], ['self30', '자신 HP 30% 이하'], ['enemy3', '적 3명 이상'], ['boss', '보스가 있을 때'], ['ally50', '아군 HP 50% 이하']];
+export const RULE_ACTS = [['none', '(없음)'], ['retreat', '뒤로 물러남'], ['skillnow', '스킬 즉시 사용'], ['focuslow', '체력 낮은 적 집중'], ['focusboss', '보스 집중']];
+
+export function makeUnit(def, team, x, y, lv, extra = {}) {
+  const m = lvMult(lv);
+  const u = {
+    uid: UID++, team, sprite: def.sprite, ko: def.ko, role: def.role || '', x, y, tx: x, ty: y, fx: x, fy: y,
+    maxhp: Math.round(def.hp * m), atk: def.atk * m, def: def.def * (1 + 0.04 * (lv - 1)), aspd: def.aspd, rng: def.rng, mv: def.mv, proj: def.proj || null,
+    sk: def.sk || null, lv, fly: !!def.fly, scale: def.scale || 1, boss: !!def.boss,
+    state: 'idle', st: 0, face: team === 'a' ? -1 : 1, cdA: Math.random() * 0.5, cdS: def.sk ? def.sk.cd * 0.4 : 0, target: null,
+    shield: 0, shieldT: 0, buffs: [], dots: [], stun: 0, taunt: null, flash: 0, kb: 0, dead: false, deadT: 0,
+    macro: extra.macro || DEFAULT_MACRO(), tgtMode: def.tgt || 'near', pend: null, retreat: 0, summon: !!extra.summon, life: extra.life || 0, manual: false,
+  };
+  u.hp = u.maxhp; return u;
+}
+export function allyFromRoster(cls, lv, x, y, macro) { return makeUnit({ ...cls, sprite: cls.id }, 'a', x, y, lv, { macro }); }
+export function enemyUnit(kind, p, x, y, boss = 0) {
+  const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
+  const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
+  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : 1, boss: !!boss, sprite: 'e-' + kind }, 'e', x, y, 1);
+  u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; u.atk = t.atk * em * atkm; return u;
+}
+export function buildWaves(r, s) {
+  const reg = REGIONS[r], p = r * STAGES_PER_REGION + s, boss = s === STAGES_PER_REGION - 1;
+  const rnd = mulberry(r * 97 + s * 13 + 5);
+  const waves = [], nW = boss ? 2 : (s < 3 ? 2 : 3);
+  for (let w = 0; w < nW; w++) {
+    const last = w === nW - 1, cnt = Math.min(8, 3 + Math.floor(p / 14) + (last ? 1 : 0) + (boss && last ? -1 : 0));
+    const list = [];
+    for (let i = 0; i < cnt; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0 });
+    if (boss && last) { list.unshift({ kind: reg.boss[0], boss: reg.boss[1] }); }
+    waves.push(list);
+  }
+  return { waves, p, boss };
+}
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+export class Battle {
+  constructor(allies, stageInfo, opts = {}) {
+    this.units = allies.slice(); this.fx = []; this.proj = []; this.pop = []; this.t = 0; this.wave = -1; this.waves = stageInfo.waves; this.p = stageInfo.p; this.boss = stageInfo.boss;
+    this.result = null; this.kills = 0; this.opts = opts; this.waveDelay = 0.6; this.log = [];
+    this.occ = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+    for (const u of this.units) this.occ[u.y][u.x] = u;
+    this.rand = mulberry(opts.seed || 1234);
+  }
+  get allies() { return this.units.filter(u => u.team === 'a' && !u.dead); }
+  get enemies() { return this.units.filter(u => u.team === 'e' && !u.dead); }
+  spawnWave() {
+    this.wave++; const list = this.waves[this.wave]; const cells = [];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < GRID; x++) cells.push([x, y]);
+    // 중앙 우선 배치
+    cells.sort((a, b) => (a[1] - b[1]) * 0.6 + Math.abs(a[0] - 3.5) * 0.3 + this.rand() * 1.2 - ((b[1] - a[1]) * 0.6 + Math.abs(b[0] - 3.5) * 0.3 + this.rand() * 1.2));
+    const used = [];
+    for (const e of list) {
+      let c = cells.find(([x, y]) => !this.occ[y][x] && !used.includes(x + ',' + y)); if (!c) break;
+      used.push(c[0] + ',' + c[1]);
+      const u = enemyUnit(e.kind, this.p, c[0], c[1], e.boss); u.spawnT = 0.5; u.face = 1;
+      this.units.push(u); this.occ[c[1]][c[0]] = u;
+      this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
+    }
+    this.announce = { t: 0, txt: this.boss && this.wave === this.waves.length - 1 ? '보스 출현!' : `웨이브 ${this.wave + 1}/${this.waves.length}` };
+  }
+  update(dt) {
+    if (this.result) return;
+    this.t += dt;
+    if (this.wave < 0 || (this.enemies.length === 0 && this.wave < this.waves.length - 1)) {
+      this.waveDelay -= dt; if (this.waveDelay <= 0) { this.spawnWave(); this.waveDelay = 1.0; }
+    }
+    for (const u of this.units) if (!u.dead) this.tick(u, dt); else u.deadT += dt;
+    this.units = this.units.filter(u => !(u.dead && u.deadT > 1.6));
+    for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < (f.dur || 1.2));
+    for (const p of this.proj) { p.t += dt; if (!p.done && p.t >= p.dur) { p.done = true; p.cb && p.cb(); } }
+    this.proj = this.proj.filter(p => !p.done);
+    for (const p of this.pop) p.t += dt; this.pop = this.pop.filter(p => p.t < 0.9);
+    if (this.announce) { this.announce.t += dt; if (this.announce.t > 1.6) this.announce = null; }
+    if (this.wave >= 0 && this.enemies.length === 0 && this.wave >= this.waves.length - 1 && this.pendingEnemies() === 0) { this.result = 'win'; }
+    if (this.allies.filter(u => !u.summon).length === 0 && this.wave >= 0) this.result = 'lose';
+    if (this.t > 240 && !this.result) this.result = 'lose';
+  }
+  pendingEnemies() { return 0; }
+  statMul(u, stat) { let m = 1; for (const b of u.buffs) if (b.stat === stat) m += b.v; return m; }
+  tick(u, dt) {
+    u.st += dt; if (u.flash > 0) u.flash -= dt; if (u.kb > 0) u.kb -= dt;
+    if (u.spawnT > 0) { u.spawnT -= dt; return; }
+    if (u.life) { u.life -= dt; if (u.life <= 0) { this.kill(u, null, true); return; } }
+    if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
+    for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
+    for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
+    if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
+    u.cdA -= dt; u.cdS -= dt; if (u.retreat > 0) u.retreat -= dt;
+    if (u.stun > 0) { u.stun -= dt; if (u.state === 'atk') { u.state = 'idle'; u.pend = null; } u.state = u.state === 'hit' ? 'hit' : 'idle'; return; }
+    if (u.state === 'hit') { if (u.st > 0.28) { u.state = 'idle'; u.st = 0; } else return; }
+    if (u.state === 'atk') {
+      if (u.pend && u.st >= u.pend.at) { const f = u.pend.fn; u.pend = null; f(); }
+      if (u.st >= u.atkDur) { u.state = 'idle'; u.st = 0; u.pend = null; }
+      return;
+    }
+    if (u.state === 'move') {
+      u.mt += dt; const k = Math.min(1, u.mt / u.mdur);
+      u.fx = u.sx + (u.tx - u.sx) * k; u.fy = u.sy + (u.ty - u.sy) * k;
+      if (k >= 1) { this.occ[u.y][u.x] = null; u.x = u.tx; u.y = u.ty; u.fx = u.x; u.fy = u.y; u.state = 'idle'; u.st = 0; } else return;
+    }
+    this.think(u);
+  }
+  foes(u) { return u.team === 'a' ? this.enemies : this.allies; }
+  friends(u) { return u.team === 'a' ? this.allies : this.enemies; }
+  condTrue(u, c) {
+    if (c === 'self30') return u.hp / u.maxhp <= 0.3;
+    if (c === 'enemy3') return this.foes(u).length >= 3;
+    if (c === 'boss') return this.foes(u).some(e => e.boss);
+    if (c === 'ally50') return this.friends(u).some(a => a.hp / a.maxhp <= 0.5);
+    return false;
+  }
+  pickTarget(u, foes) {
+    if (!foes.length) return null;
+    const tn = foes.filter(f => f.taunt && f.taunt.by === u);
+    // 도발 당한 상태면 도발자 우선
+    for (const f of this.foes(u)) if (f.taunt && f.taunt.by && !f.taunt.by.dead && f.team !== u.team && false) { }
+    const tauntedBy = this.friends(u).filter(a => a.taunt).length; void tauntedBy;
+    const forced = foes.filter(f => u.taunt && u.taunt.by === f);
+    if (forced.length) return forced[0];
+    if (u.team === 'a' && this.focus && !this.focus.dead && foes.includes(this.focus)) return this.focus;
+    let mode = u.macro.tgt || u.tgtMode;
+    for (const r of [u.macro.r1, u.macro.r2]) { if (r[0] !== 'none' && this.condTrue(u, r[0])) { if (r[1] === 'focuslow') mode = 'low'; if (r[1] === 'focusboss') mode = 'boss'; } }
+    const d = f => dist(u, f);
+    let best = null, bs = 1e9;
+    for (const f of foes) {
+      let s = d(f);
+      if (mode === 'low') s = f.hp / f.maxhp * 10 + d(f) * 0.2;
+      else if (mode === 'boss') s = (f.boss ? -100 : 0) + d(f);
+      else if (mode === 'ranged') s = (f.rng > 2 ? -50 : 0) + d(f);
+      else if (mode === 'back') s = (u.team === 'a' ? f.y : -f.y) + d(f) * 0.1;
+      if (s < bs) { bs = s; best = f; }
+    }
+    return best;
+  }
+  think(u) {
+    const foes = this.foes(u); if (!foes.length) return;
+    const m = u.macro;
+    // 규칙: 후퇴
+    let retreat = u.retreat > 0, skillnow = false;
+    for (const r of [m.r1, m.r2]) { if (r[0] !== 'none' && this.condTrue(u, r[0])) { if (r[1] === 'retreat') retreat = true; if (r[1] === 'skillnow') skillnow = true; } }
+    // 스킬
+    if (u.sk && u.cdS <= 0 && (u.manual || skillnow || m.skill === 'auto')) {
+      if (this.trySkill(u, foes)) { u.manual = false; return; }
+    }
+    let tgt = this.pickTarget(u, foes);
+    // 힐러/지원은 부상 아군이 없고 적도 사거리 밖이면 전진
+    u.target = tgt; if (!tgt) return;
+    const d = dist(u, tgt), range = u.rng + 0.01;
+    // 거리유지(카이팅)
+    if ((m.stance === 'kite' || (u.rng > 2.5 && m.stance === 'attack')) && d < Math.min(2.2, u.rng - 1) && !u.fly) { if (this.stepAway(u, foes)) return; }
+    if (retreat) { if (this.stepAway(u, foes)) return; }
+    if (d <= range) {
+      if (u.cdA <= 0) this.startAttack(u, tgt);
+      else u.face = Math.sign((tgt.x - tgt.y) - (u.x - u.y)) || u.face;
+      return;
+    }
+    if (m.stance === 'hold') return;
+    this.stepToward(u, tgt);
+  }
+  freeCell(x, y) { return x >= 0 && y >= 0 && x < GRID && y < GRID && !this.occ[y][x]; }
+  beginMove(u, nx, ny) {
+    this.occ[ny][nx] = u; u.sx = u.x; u.sy = u.y; u.tx = nx; u.ty = ny; u.state = 'move'; u.mt = 0; const dd = Math.hypot(nx - u.x, ny - u.y);
+    u.mdur = dd / (u.mv * this.statMul(u, 'spd')); u.st = 0;
+    u.face = Math.sign((nx - ny) - (u.x - u.y)) || u.face;
+  }
+  stepToward(u, t) {
+    let best = null, bs = dist(u, t) - 1e-6;
+    // 도달 가능 시도: 인접 8방향 (코너 컷 허용)
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = u.x + dx, ny = u.y + dy; if (!this.freeCell(nx, ny)) continue;
+      let s = Math.hypot(nx - t.x, ny - t.y) + (dx && dy ? 0.05 : 0) + this.rand() * 0.04;
+      if (s < bs) { bs = s; best = [nx, ny]; }
+    }
+    if (best) this.beginMove(u, best[0], best[1]);
+    else { // 막힘: 옆으로 비껴가기
+      const opts = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if ((dx || dy) && this.freeCell(u.x + dx, u.y + dy)) opts.push([u.x + dx, u.y + dy]); }
+      if (opts.length && this.rand() < 0.3) { const o = opts[Math.floor(this.rand() * opts.length)]; this.beginMove(u, o[0], o[1]); }
+    }
+  }
+  stepAway(u, foes) {
+    let near = foes[0]; for (const f of foes) if (dist(u, f) < dist(u, near)) near = f;
+    let best = null, bs = dist(u, near) + 0.2;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = u.x + dx, ny = u.y + dy; if (!this.freeCell(nx, ny)) continue;
+      const s = Math.hypot(nx - near.x, ny - near.y); if (s > bs) { bs = s; best = [nx, ny]; }
+    }
+    if (best) { this.beginMove(u, best[0], best[1]); return true; } return false;
+  }
+  faceTo(u, t) { u.face = Math.sign((t.x - t.y) - (u.x - u.y)) || u.face; }
+  startAttack(u, tgt) {
+    const sp = this.statMul(u, 'aspd'); u.cdA = u.aspd / sp; u.state = 'atk'; u.st = 0; u.atkDur = Math.min(0.9, Math.max(0.35, u.aspd * 0.6 / sp)); this.faceTo(u, tgt);
+    u.pend = { at: u.atkDur * 0.55, fn: () => this.doAttack(u, tgt) };
+  }
+  dmgOf(u, mult = 1) { return u.atk * this.statMul(u, 'atk') * mult; }
+  doAttack(u, tgt) {
+    if (u.dead) return; if (tgt.dead) { tgt = this.pickTarget(u, this.foes(u)); if (!tgt) return; }
+    const dmg = this.dmgOf(u, 1);
+    if (u.rng > 2.4 || u.proj) {
+      this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.12, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: () => { if (!tgt.dead) this.hurt(tgt, dmg, u); } });
+    } else this.hurt(tgt, dmg, u);
+    // 힐러 계열: 약한 평타
+  }
+  // 피해 계산
+  hurt(t, raw, src, o = {}) {
+    if (t.dead) return 0;
+    const df = t.def * this.statMul(t, 'def');
+    let dmg = o.pure ? raw : raw * (100 / (100 + df * 3));
+    let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < 0.1) { dmg *= 1.5; crit = true; }
+    dmg = Math.max(1, Math.round(dmg));
+    if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
+    t.hp -= dmg; t.flash = 0.12; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
+    this.pop.push({ x: t.x, y: t.y, t: 0, txt: String(dmg), c: t.team === 'a' ? '#ff8080' : (crit ? '#ffe066' : '#ffffff'), big: crit, ox: (this.rand() - 0.5) * 14 });
+    if (!o.noFx) this.fx.push({ n: 'hit_spark', x: t.x, y: t.y, t: 0, s: 0.9, z: 20, dur: 0.4 });
+    if (t.hp <= 0) this.kill(t, src); return dmg;
+  }
+  kill(t, src, silent) {
+    t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
+    if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
+    if (t.team === 'e') this.kills++;
+  }
+  heal(t, amt) { if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
+  addFx(n, x, y, s = 1, z = 15) { this.fx.push({ n, x, y, t: 0, s, z, dur: 1.2 }); }
+  inRadius(c, list, r) { return list.filter(f => Math.hypot(f.x - c.x, f.y - c.y) <= r); }
+  // 스킬 실행
+  trySkill(u, foes) {
+    const s = u.sk, fr = this.friends(u);
+    const castAt = (fn, tgt) => { u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
+    const K = s.k;
+    if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1); }, a); }
+    if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8); } }); }
+    if (K === 'shield') { if (s.self) return castAt(() => { u.shield = u.maxhp * s.m; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1); }); const need = fr.some(x => !x.shield); if (!need) return false; return castAt(() => { for (const a of fr) { a.shield = a.maxhp * s.m; a.shieldT = s.dur; this.addFx(s.fx, a.x, a.y, 0.8); } }); }
+    if (K === 'buff') { if (!foes.length) return false; return castAt(() => { for (const a of fr) { a.buffs.push({ stat: s.stat, v: s.v, t: s.dur }); if (s.atk2) a.buffs.push({ stat: 'atk', v: s.atk2, t: s.dur }); this.addFx(s.fx, a.x, a.y, 0.8); } }); }
+    if (K === 'taunt') { const near = this.inRadius(u, foes, s.r); if (!near.length) return false; return castAt(() => { for (const e of this.inRadius(u, this.foes(u), s.r)) e.taunt = { by: u, t: s.dur }; u.shield = u.maxhp * s.shield; u.shieldT = s.dur; this.addFx(s.fx, u.x, u.y, 1.3); }); }
+    if (K === 'summon') { if (fr.filter(x => x.summon).length >= 4) return false; if (!foes.length) return false; return castAt(() => {
+      const cells = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (this.freeCell(u.x + dx, u.y + dy)) cells.push([u.x + dx, u.y + dy]);
+      cells.sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y));
+      for (let i = 0; i < s.n_ && i < cells.length; i++) {
+        const [cx, cy] = cells[i]; const base = ENEMY[s.kind]; const mm = lvMult(u.lv) * 0.9;
+        const su = makeUnit({ ko: s.kind === 'ghost' ? '정령' : '해골', hp: base.hp * 1.4 * mm, atk: base.atk * 1.6 * mm, def: base.def, aspd: base.aspd, rng: base.rng, mv: base.mv + 0.4, proj: base.proj, fly: base.fly, sprite: 'e-' + s.kind }, 'a', cx, cy, 1, { summon: true, life: s.dur });
+        su.maxhp = Math.round(base.hp * 1.4 * mm); su.hp = su.maxhp; su.atk = base.atk * 1.6 * mm; su.face = u.face; su.spawnT = 0.3; this.units.push(su); this.occ[cy][cx] = su; this.addFx(s.fx, cx, cy, 0.8);
+      } }); }
+    // 공격형은 대상 필요
+    let tgt = this.pickTarget(u, foes); if (!tgt) return false;
+    const reach = (K === 'dash') ? 99 : (K === 'multi' && s.near ? 1.9 : u.rng + (K === 'dmg' ? 0.6 : 1));
+    if (K !== 'dash' && dist(u, tgt) > reach) { if (K === 'chain' || K === 'multi') { /* 원거리 스킬은 사거리 여유 */ if (dist(u, tgt) > u.rng + 1.5) return false; } else return false; }
+    if (K === 'dmg' || K === 'stunaoe' || K === 'drain' || K === 'exec') {
+      return castAt(() => {
+        if (u.dead) return; if (tgt.dead) tgt = this.pickTarget(u, this.foes(u)); if (!tgt) return;
+        const apply = () => {
+          const list = s.r ? this.inRadius(tgt, this.foes(u), s.r) : [tgt]; let tot = 0;
+          for (const e of list) {
+            let m = s.m; if (K === 'exec' && e.hp / e.maxhp <= s.thr) m = s.bonus;
+            tot += this.hurt(e, this.dmgOf(u, m), u, { noFx: false }); if (K === 'stunaoe') e.stun = Math.max(e.stun, s.stun);
+          }
+          this.addFx(s.fx, tgt.x, tgt.y, s.r ? 1.3 : 1);
+          if (K === 'drain') this.heal(u, tot);
+          if (s.heal) this.heal(u, u.maxhp * s.heal);
+          if (s.healAlly) for (const a of this.inRadius(u, this.friends(u), s.r + 1)) this.heal(a, a.maxhp * s.healAlly);
+        };
+        if (u.rng > 2.4 || u.proj) this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.15, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: apply }); else apply();
+      }, tgt);
+    }
+    if (K === 'dash') return castAt(() => {
+      if (u.dead) return; const t = this.pickTarget(u, this.foes(u)); if (!t) return;
+      // 대상 뒤(적 진영 쪽) 빈칸으로 이동
+      let best = null, bs = 1e9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = t.x + dx, ny = t.y + dy; if ((dx || dy) && this.freeCell(nx, ny)) { const sc = (u.team === 'a' ? -ny : ny) + Math.random() * 0.2; if (sc < bs) { bs = sc; best = [nx, ny]; } } }
+      if (best) { this.occ[u.y][u.x] = null; this.addFx('teleport', u.x, u.y, 0.9); u.x = u.tx = u.sx = u.fx = best[0]; u.y = u.ty = u.sy = u.fy = best[1]; this.occ[u.y][u.x] = u; this.addFx('teleport', u.x, u.y, 0.9); }
+      this.faceTo(u, t); this.hurt(t, this.dmgOf(u, s.m), u); this.addFx(s.fx, t.x, t.y, 1.2);
+    }, tgt);
+    if (K === 'multi') return castAt(() => {
+      if (u.dead) return; let list = this.foes(u).slice(); if (!list.length) return;
+      list.sort((a, b) => dist(u, a) - dist(u, b)); const n = s.hits;
+      for (let i = 0; i < n; i++) {
+        const e = s.near ? list[i % Math.min(list.length, 3)] : list[i % list.length]; if (!e) break;
+        const dly = i * 0.08; setTimeout0(this, dly, () => { if (u.dead || e.dead) return; if (u.proj || u.rng > 2.4) this.proj.push({ x0: u.x, y0: u.y, x1: e.x, y1: e.y, t: 0, dur: 0.18, kind: u.proj || 'arrow', cb: () => { if (!e.dead) this.hurt(e, this.dmgOf(u, s.m), u); } }); else { this.hurt(e, this.dmgOf(u, s.m), u); this.addFx(s.fx, e.x, e.y, 0.8); } });
+      }
+    }, tgt);
+    if (K === 'chain') return castAt(() => {
+      if (u.dead) return; let cur = tgt.dead ? this.pickTarget(u, this.foes(u)) : tgt; const hit = new Set(); const pts = [{ x: u.x, y: u.y }];
+      for (let i = 0; i < s.hits && cur; i++) { hit.add(cur); this.hurt(cur, this.dmgOf(u, s.m), u); pts.push({ x: cur.x, y: cur.y }); const nxt = this.foes(u).filter(e => !hit.has(e)).sort((a, b) => dist(cur, a) - dist(cur, b))[0]; cur = nxt; }
+      this.fx.push({ n: 'chain', pts, t: 0, dur: 0.5, z: 30 });
+    }, tgt);
+    if (K === 'poison') return castAt(() => {
+      if (u.dead) return; const t = tgt.dead ? this.pickTarget(u, this.foes(u)) : tgt; if (!t) return;
+      this.proj.push({ x0: u.x, y0: u.y, x1: t.x, y1: t.y, t: 0, dur: 0.3, kind: 'flask', cb: () => { for (const e of this.inRadius(t, this.foes(u), s.r)) e.dots.push({ v: this.dmgOf(u, s.m), t: s.ticks, tick: 1, src: u }); this.addFx(s.fx, t.x, t.y, 1.4); } });
+    }, tgt);
+    return false;
+  }
+}
+function setTimeout0(b, delay, fn) { b.proj.push({ x0: 0, y0: 0, x1: 0, y1: 0, t: 0, dur: delay, kind: 'none', cb: fn, hidden: true }); }

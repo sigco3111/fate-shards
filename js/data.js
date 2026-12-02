@@ -1,0 +1,116 @@
+// 운명의 파편 - 데이터 (클래스, 적, 지역, 성장 공식)
+export const GRID = 8;
+export const SKILL_TXT = {};
+// id: 스프라이트 id. role: 전열/근접/원거리/마법/치유/지원/암살
+// skill.k: dmg(단일/범위) heal shield buff taunt dash summon multi chain exec drain stunaoe poison
+export const CLASSES = [
+ { id:'lm-mw3', ko:'솔져', role:'근접', hp:260, atk:22, def:10, aspd:1.0, rng:1.5, mv:1.6, tgt:'near', cost:0,
+   sk:{ n:'강타', k:'dmg', m:2.6, cd:7, fx:'slash', d:'대상에게 공격력 260% 피해' } },
+ { id:'lm-hu2', ko:'아처', role:'원거리', hp:160, atk:20, def:4, aspd:0.9, rng:5, mv:1.5, tgt:'near', cost:0, proj:'arrow',
+   sk:{ n:'삼연사', k:'multi', m:1.1, hits:3, cd:8, fx:'arrow', d:'적 3명에게 화살 발사(각 110%)' } },
+ { id:'lm-hu', ko:'스카우트', role:'원거리', hp:150, atk:18, def:4, aspd:0.8, rng:4.5, mv:1.7, tgt:'low', cost:90, proj:'arrow',
+   sk:{ n:'화살비', k:'dmg', m:1.5, r:1.3, cd:9, fx:'arrow', d:'대상 주변 범위 150% 피해' } },
+ { id:'ng-boy', ko:'시프', role:'암살', hp:140, atk:19, def:3, aspd:0.65, rng:1.5, mv:2.4, tgt:'low', cost:150,
+   sk:{ n:'기습', k:'dash', m:3.0, cd:8, fx:'slash', d:'체력 낮은 적 뒤로 순간이동, 300% 피해' } },
+ { id:'lm-wz', ko:'힐러', role:'치유', hp:150, atk:12, def:4, aspd:1.1, rng:4, mv:1.5, tgt:'near', cost:0, proj:'orb',
+   sk:{ n:'치유', k:'heal', m:0.4, cd:5, fx:'heal', d:'가장 다친 아군 체력 40% 회복' } },
+ { id:'lm-fw', ko:'워리어', role:'전열', hp:300, atk:20, def:12, aspd:1.1, rng:1.5, mv:1.5, tgt:'near', cost:0,
+   sk:{ n:'도발', k:'taunt', r:3.2, dur:4, shield:0.2, cd:12, fx:'shield_bubble', d:'주변 적을 4초 도발, 보호막 20%' } },
+ { id:'uf-archer', ko:'스나이퍼', role:'원거리', hp:130, atk:34, def:2, aspd:1.8, rng:7, mv:1.4, tgt:'boss', cost:360, proj:'arrow',
+   sk:{ n:'저격', k:'dmg', m:4.2, cd:10, fx:'arrow', d:'대상에게 420% 피해' } },
+ { id:'lm-ew', ko:'소서러', role:'마법', hp:140, atk:24, def:3, aspd:1.2, rng:4.5, mv:1.5, tgt:'near', cost:300, proj:'fire',
+   sk:{ n:'화염 폭풍', k:'dmg', m:2.0, r:1.5, cd:9, fx:'explosion', d:'범위 200% 피해' } },
+ { id:'lm-hk', ko:'나이트', role:'전열', hp:280, atk:21, def:14, aspd:1.0, rng:1.5, mv:1.6, tgt:'near', cost:240,
+   sk:{ n:'철벽', k:'shield', self:true, m:0.45, dur:6, cd:10, fx:'shield_bubble', d:'자신에게 최대 체력 45% 보호막' } },
+ { id:'ng-girl', ko:'닌자', role:'암살', hp:135, atk:17, def:3, aspd:0.55, rng:1.5, mv:2.6, tgt:'low', cost:420,
+   sk:{ n:'난무', k:'multi', m:0.9, hits:5, near:true, cd:7, fx:'slash', d:'가까운 적 5연타(각 90%)' } },
+ { id:'vx-mf', ko:'알케미스트', role:'마법', hp:145, atk:16, def:3, aspd:1.3, rng:4.5, mv:1.5, tgt:'near', cost:540, proj:'frost',
+   sk:{ n:'독 플라스크', k:'poison', m:0.55, r:1.5, ticks:6, cd:9, fx:'poison_cloud', d:'범위 중독(6초간 틱 55%)' } },
+ { id:'lm-hk2', ko:'템플나이트', role:'전열', hp:290, atk:22, def:13, aspd:1.0, rng:1.5, mv:1.6, tgt:'near', cost:660,
+   sk:{ n:'성스러운 일격', k:'dmg', m:2.0, r:1.1, heal:0.15, cd:9, fx:'slash', d:'범위 200% 피해, 자신 15% 회복' } },
+ { id:'uf-gunner', ko:'캐노니어', role:'원거리', hp:150, atk:40, def:3, aspd:2.2, rng:6, mv:1.3, tgt:'near', cost:780, proj:'cannon',
+   sk:{ n:'포격', k:'dmg', m:3.0, r:1.4, cd:11, fx:'explosion', d:'범위 300% 피해' } },
+ { id:'lm-ew2', ko:'네크로맨서', role:'마법', hp:140, atk:20, def:3, aspd:1.3, rng:4.5, mv:1.5, tgt:'near', cost:900, proj:'dark',
+   sk:{ n:'해골 소환', k:'summon', kind:'skeleton', n_:2, dur:14, cd:14, fx:'magic_circle', d:'해골 2기 소환(14초)' } },
+ { id:'vx-dk', ko:'나이트메어', role:'근접', hp:270, atk:25, def:11, aspd:1.0, rng:1.5, mv:1.6, tgt:'near', cost:1080,
+   sk:{ n:'흡혈', k:'drain', m:2.2, cd:8, fx:'slash', d:'220% 피해, 피해량만큼 회복' } },
+ { id:'lm-mh3', ko:'어새신', role:'암살', hp:135, atk:28, def:2, aspd:0.8, rng:1.5, mv:2.3, tgt:'low', cost:1200,
+   sk:{ n:'급소 찌르기', k:'exec', m:2.2, bonus:3.5, thr:0.4, cd:8, fx:'slash', d:'체력 40% 이하 적에게 극대 피해' } },
+ { id:'lm-mh2', ko:'클레릭', role:'지원', hp:170, atk:13, def:6, aspd:1.1, rng:3.5, mv:1.5, tgt:'near', cost:1320, proj:'orb',
+   sk:{ n:'축복', k:'buff', stat:'atk', v:0.3, dur:6, cd:12, fx:'sparkle', d:'아군 전체 공격력 +30% (6초)' } },
+ { id:'lm-mw', ko:'팔라딘', role:'전열', hp:285, atk:20, def:14, aspd:1.0, rng:1.5, mv:1.6, tgt:'near', cost:1440,
+   sk:{ n:'수호의 빛', k:'healall', m:0.15, cd:12, fx:'heal', d:'아군 전체 체력 15% 회복' } },
+ { id:'lm-mw2', ko:'마이스터', role:'근접', hp:260, atk:26, def:10, aspd:1.2, rng:1.5, mv:1.5, tgt:'near', cost:1560,
+   sk:{ n:'망치 강타', k:'stunaoe', m:2.0, r:1.2, stun:1.4, cd:10, fx:'dust_puff', d:'범위 200% 피해, 1.4초 기절' } },
+ { id:'lm-ew3', ko:'서머너', role:'마법', hp:140, atk:21, def:3, aspd:1.3, rng:4.5, mv:1.5, tgt:'near', cost:1680, proj:'orb',
+   sk:{ n:'정령 소환', k:'summon', kind:'ghost', n_:1, dur:16, cd:14, fx:'magic_circle', d:'정령 1기 소환(16초)' } },
+ { id:'uf-knight', ko:'홀리나이트', role:'전열', hp:275, atk:20, def:15, aspd:1.1, rng:1.5, mv:1.5, tgt:'near', cost:1800,
+   sk:{ n:'성광', k:'dmg', m:1.4, r:2.0, healAlly:0.1, cd:10, fx:'level_up', d:'범위 140% 피해, 아군 10% 회복' } },
+ { id:'uf-spearman', ko:'섀도나이트', role:'근접', hp:190, atk:24, def:6, aspd:0.9, rng:2.2, mv:1.8, tgt:'near', cost:1980,
+   sk:{ n:'관통 찌르기', k:'dmg', m:2.0, r:1.1, cd:8, fx:'slash', d:'범위 200% 피해' } },
+ { id:'lm-mh', ko:'프리스트', role:'지원', hp:150, atk:12, def:4, aspd:1.2, rng:4, mv:1.5, tgt:'near', cost:2160, proj:'orb',
+   sk:{ n:'가호', k:'shield', all:true, m:0.15, dur:8, cd:13, fx:'shield_bubble', d:'아군 전체 보호막(최대 체력 15%)' } },
+ { id:'lm-kg', ko:'로얄가드', role:'전열', hp:310, atk:21, def:16, aspd:1.1, rng:1.5, mv:1.5, tgt:'near', cost:2400,
+   sk:{ n:'왕의 호령', k:'buff', stat:'def', v:0.4, atk2:0.15, dur:6, cd:14, fx:'level_up', d:'아군 방어 +40%, 공격 +15% (6초)' } },
+ { id:'vx-mage', ko:'위자드', role:'마법', hp:135, atk:28, def:2, aspd:1.4, rng:5, mv:1.5, tgt:'near', cost:2700, proj:'bolt',
+   sk:{ n:'연쇄 번개', k:'chain', m:1.6, hits:4, cd:8, fx:'lightning', d:'적 4명을 연쇄 타격(각 160%)' } },
+];
+export const CLS = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+// 적: 보병형 템플릿 (hp, atk, def, aspd, rng, mv)
+export const ENEMY = {
+ rat:{ko:'들쥐',hp:60,atk:9,def:0,aspd:0.8,rng:1.5,mv:2.2},
+ bat:{ko:'박쥐',hp:50,atk:10,def:0,aspd:0.9,rng:1.5,mv:2.4,fly:1},
+ slime_green:{ko:'초록 슬라임',hp:90,atk:9,def:1,aspd:1.3,rng:1.5,mv:1.1},
+ slime_blue:{ko:'파랑 슬라임',hp:95,atk:9,def:2,aspd:1.3,rng:1.5,mv:1.1},
+ slime_red:{ko:'빨강 슬라임',hp:90,atk:12,def:1,aspd:1.3,rng:1.5,mv:1.1},
+ slime_purple:{ko:'보라 슬라임',hp:100,atk:11,def:3,aspd:1.3,rng:1.5,mv:1.1},
+ goblin:{ko:'고블린',hp:90,atk:12,def:2,aspd:0.9,rng:1.5,mv:1.8},
+ hobgoblin:{ko:'홉고블린',hp:140,atk:15,def:5,aspd:1.0,rng:1.5,mv:1.5},
+ orc:{ko:'오크',hp:190,atk:17,def:6,aspd:1.1,rng:1.5,mv:1.4},
+ skeleton:{ko:'해골병',hp:110,atk:14,def:3,aspd:1.0,rng:1.5,mv:1.5},
+ spider:{ko:'거미',hp:100,atk:13,def:2,aspd:0.8,rng:1.5,mv:2.0},
+ scorpion:{ko:'전갈',hp:115,atk:15,def:5,aspd:1.0,rng:1.5,mv:1.7},
+ scorpion_red:{ko:'붉은 전갈',hp:125,atk:17,def:5,aspd:1.0,rng:1.5,mv:1.7},
+ mushroom_red:{ko:'붉은 버섯',hp:95,atk:12,def:2,aspd:1.4,rng:3,mv:1.0,proj:'spore'},
+ mushroom_blue:{ko:'푸른 버섯',hp:95,atk:12,def:2,aspd:1.4,rng:3,mv:1.0,proj:'frost'},
+ mushroom_purple:{ko:'보라 버섯',hp:100,atk:13,def:2,aspd:1.4,rng:3,mv:1.0,proj:'dark'},
+ eye:{ko:'떠다니는 눈',hp:85,atk:14,def:1,aspd:1.3,rng:4,mv:1.4,proj:'orb',fly:1},
+ ghost:{ko:'유령',hp:95,atk:13,def:1,aspd:1.2,rng:3.5,mv:1.5,proj:'dark',fly:1},
+ mage:{ko:'마법사',hp:120,atk:19,def:2,aspd:1.4,rng:4.5,mv:1.3,proj:'fire'},
+ mage_frost:{ko:'서리 마법사',hp:120,atk:19,def:2,aspd:1.4,rng:4.5,mv:1.3,proj:'frost'},
+ knight:{ko:'타락 기사',hp:230,atk:16,def:12,aspd:1.1,rng:1.5,mv:1.4},
+ mimic:{ko:'미믹',hp:170,atk:16,def:6,aspd:1.0,rng:1.5,mv:1.6},
+ golem:{ko:'골렘',hp:380,atk:21,def:14,aspd:1.5,rng:1.5,mv:0.9},
+ // 보스급
+ mimic_gold:{ko:'황금 미믹',hp:260,atk:18,def:8,aspd:1.0,rng:1.5,mv:1.6},
+ golem_magma:{ko:'용암 골렘',hp:420,atk:24,def:14,aspd:1.5,rng:1.5,mv:0.9},
+ orc_chieftain:{ko:'오크 족장',hp:300,atk:22,def:8,aspd:1.1,rng:1.5,mv:1.5},
+ dark_knight:{ko:'흑기사',hp:320,atk:23,def:12,aspd:1.0,rng:1.5,mv:1.6},
+ trex:{ko:'티라노',hp:380,atk:26,def:8,aspd:1.3,rng:1.8,mv:1.5},
+};
+// 지역 14개. pool: 일반 적, boss: 8번째 스테이지 보스
+export const REGIONS = [
+ {ko:'시작의 초원',   pool:['rat','slime_green','goblin','mushroom_red'], boss:['orc_chieftain',1.0], th:{top:'#5d9a4a',alt:'#68a654',l:'#3d6b34',r:'#2f5429',bg:['#9cd3e8','#d7efd0']}},
+ {ko:'속삭이는 숲',   pool:['goblin','spider','mushroom_red','rat','bat'], boss:['hobgoblin',1.6], th:{top:'#3f7f4e',alt:'#478a56',l:'#285438',r:'#1f4430',bg:['#6fa38a','#b6d9b8']}},
+ {ko:'붉은 모래 평원',pool:['scorpion','scorpion_red','rat','hobgoblin','bat'], boss:['trex',1.0], th:{top:'#cf9a5e',alt:'#d8a56a',l:'#94683a',r:'#7a5530',bg:['#f4c27a','#f7e0b0']}},
+ {ko:'버섯 동굴',     pool:['mushroom_red','mushroom_blue','mushroom_purple','slime_purple','bat'], boss:['mushroom_purple',2.0], th:{top:'#6b5a8a',alt:'#75649a',l:'#45385e',r:'#372d4c',bg:['#2f2548','#5b4a78']}},
+ {ko:'얼어붙은 호수', pool:['slime_blue','mage_frost','skeleton','bat','eye'], boss:['mage_frost',1.8], th:{top:'#a9d6ea',alt:'#b8e0f0',l:'#6f9db4',r:'#5a8499',bg:['#a8d0ee','#eaf6ff']}},
+ {ko:'잊힌 묘지',     pool:['skeleton','ghost','knight','bat','rat'], boss:['dark_knight',1.2], th:{top:'#7c8590',alt:'#868f9a',l:'#4d535c',r:'#3d434b',bg:['#3a3f56','#77809a']}},
+ {ko:'거미 둥지',     pool:['spider','spider','scorpion','bat','slime_purple'], boss:['spider',2.4], th:{top:'#6b5b4b',alt:'#756453',l:'#443a2e',r:'#362e24',bg:['#2d2a2a','#59504a']}},
+ {ko:'폐허의 성채',   pool:['knight','skeleton','orc','hobgoblin','mage'], boss:['golem',1.2], th:{top:'#9a8f7e',alt:'#a59a88',l:'#645c4f',r:'#514a40',bg:['#7a86a8','#c7c4bc']}},
+ {ko:'용암 협곡',     pool:['slime_red','scorpion_red','golem_magma','mage','bat','orc'], boss:['golem_magma',1.3], th:{top:'#7a4a3a',alt:'#865240',l:'#4a2a22',r:'#3a2019',bg:['#5a1c14','#d86a2c']}},
+ {ko:'안개 늪',       pool:['slime_green','ghost','skeleton','eye','mushroom_blue'], boss:['ghost',2.4], th:{top:'#5b7a64',alt:'#648470',l:'#38503f',r:'#2c4032',bg:['#4c6a62','#9bb7a5']}},
+ {ko:'수정 광산',     pool:['golem','mimic','slime_purple','orc','eye','mage'], boss:['mimic_gold',1.6], th:{top:'#6a7fb0',alt:'#7489bc',l:'#43557f',r:'#344368',bg:['#202a52','#5f7bd0']}},
+ {ko:'하늘 신전',     pool:['knight','mage','eye','ghost','golem','mage_frost'], boss:['knight',1.9], th:{top:'#d9d3b8',alt:'#e4ddc2',l:'#a39c80',r:'#8a8468',bg:['#8fc2f0','#fff3cf']}},
+ {ko:'어둠의 회랑',   pool:['dark_knight','ghost','skeleton','mage','mimic','orc'], boss:['dark_knight',1.5], th:{top:'#4a3f5a',alt:'#524665',l:'#2b2436',r:'#221c2b',bg:['#120d1c','#3a2a52']}},
+ {ko:'운명의 심연',   pool:['dark_knight','golem_magma','trex','mage','ghost','mimic_gold'], boss:['trex',1.7], th:{top:'#3a3f6e',alt:'#444a7c',l:'#232748',r:'#1a1d38',bg:['#07071a','#2a1f5a']}},
+];
+export const STAGES_PER_REGION = 8;
+export const MAX_LV = 99;
+// 성장 공식
+export const lvMult = lv => 1 + 0.14 * (lv - 1);
+export const lvCost = lv => Math.round(14 * Math.pow(lv, 1.4));
+export const power = (r, s) => r * STAGES_PER_REGION + s;
+export const enemyMult = p => 1 + 0.06 * p + 0.0003 * p * p;
+export const stageReward = (p, first) => Math.round((60 + 22 * p) * (first ? 2.2 : 1));
+export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));

@@ -1,0 +1,192 @@
+import { CLASSES, CLS, REGIONS, GRID, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY } from './data.js';
+import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
+import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
+import * as SV from './save.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, a = {}, ...kids) => { const e = document.createElement(tag); for (const k in a) { if (k === 'class') e.className = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else if (k === 'html') e.innerHTML = a[k]; else e.setAttribute(k, a[k]); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
+const app = $('#app');
+let G = SV.load(); let tab = 'map'; let selRegion = 0; let selUnit = null; let hub, content, oddEl; let battleRun = null;
+const params = new URLSearchParams(location.search);
+export function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
+const persist = () => SV.save(G);
+const macroOf = id => G.macros[id] || (G.macros[id] = DEFAULT_MACRO());
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const partyMax = () => maxParty(SV.clearedCount(G));
+
+function show(id) { for (const s of app.querySelectorAll('.screen')) s.classList.add('hidden'); const e = $('#' + id); if (e) e.classList.remove('hidden'); }
+
+// ───────── 타이틀
+function buildTitle() {
+  const hero = h('canvas', { class: 'hero', width: 840, height: 400 });
+  const el = h('div', { id: 'title', class: 'screen hidden' }, hero, h('div', { class: 'logo' }, '운명의 파편'), h('div', { class: 'sub' }, '오드를 모아 25클래스를 이끌고 파편의 비밀을 쫓아라'),
+    h('button', { class: 'btn gold', onclick: () => enterHub() }, Object.keys(G.clear).length ? '이어하기' : '모험 시작'),
+    h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { SV.reset(); G = SV.load(); toast('초기화했어요'); buildTitle2(); } } }, '처음부터'),
+    h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0)'));
+  app.append(el);
+  const ctx = hero.getContext('2d'); const ids = ['lm-hk', 'lm-ew', 'lm-hu2', 'lm-wz', 'lm-fw', 'lm-mh3'];
+  (function loop(t) { if (!el.classList.contains('hidden')) { ctx.clearRect(0, 0, 840, 400); ids.forEach((id, i) => { const m = Assets.meta[id]; if (m) { const x = 100 + i * 130, y = 330 - (i % 2) * 20; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 40, 12, 0, 0, 7); ctx.fill(); import('./render.js').then(R => R.drawSprite(ctx, id, 'idle', t / 1000 + i * 0.2, x, y, { h: 170, face: i < 3 ? 1 : -1 })); } }); } requestAnimationFrame(loop); })(0);
+}
+function buildTitle2() { $('#title')?.remove(); buildTitle(); show('title'); }
+
+// ───────── 허브
+function enterHub() { show('hub'); renderHub(); }
+function buildHub() {
+  oddEl = h('div', { class: 'odd' }, '0');
+  const tt = h('div', { class: 't' }, '운명의 파편');
+  content = h('div', { class: 'content' });
+  const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
+  hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, oddEl), content, tabs); app.append(hub);
+}
+function renderHub() {
+  oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
+  content.innerHTML = ''; if (formLoop) { cancelAnimationFrame(formLoop); formLoop = 0; }
+  if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else renderUnits();
+  persist();
+}
+// 모험 지도
+function renderMap() {
+  const [nr, ns] = SV.nextStage(G); const cl = SV.clearedCount(G);
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'hint' }, `클리어 ${cl}/112 · 편성 가능 ${partyMax()}명 · 스테이지를 누르면 편성 확인 후 전투를 시작해요. 지역은 순서대로 열려요.`)));
+  REGIONS.forEach((reg, r) => {
+    const unlocked = r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0); const done = Array.from({ length: 8 }, (_, s) => G.clear[r + '-' + s] ? 1 : 0).reduce((a, b) => a + b, 0);
+    const box = h('div', { class: 'region' + (unlocked ? '' : ' locked') });
+    box.append(h('div', { class: 'rh', onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; renderHub(); } } }, h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${reg.ko}`), h('div', { class: 'pr' }, unlocked ? `${done}/8` : '🔒')));
+    if (selRegion === r && unlocked) {
+      const g = h('div', { class: 'stages' });
+      for (let s = 0; s < 8; s++) { const ok = G.clear[r + '-' + s], isCur = r === nr && s === ns, lock = !SV.isUnlocked(G, r, s);
+        g.append(h('div', { class: 'st' + (ok ? ' done' : '') + (s === 7 ? ' boss' : '') + (lock ? ' lock' : '') + (isCur ? ' cur' : ''), onclick: () => startStage(r, s) }, `${r + 1}-${s + 1}`, h('small', {}, s === 7 ? '보스' : ok ? '클리어' : '전투'))); }
+      box.append(g);
+    }
+    content.append(box);
+  });
+  if (selRegion >= 0) setTimeout(() => $('.region:not(.locked) .stages')?.scrollIntoView?.({ block: 'nearest' }), 0);
+}
+// 편성
+let fr, formLoop = 0, selCls = null;
+function renderForm() {
+  const cv = h('canvas', { class: 'board', width: 10, height: 10 }); fr = new Renderer(cv);
+  const placedIds = new Set(G.form.map(f => f.id)); const mx = partyMax();
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `전투 편성 ${G.form.length}/${mx}`), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제')), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
+  const ro = h('div', { class: 'roster' });
+  for (const c of CLASSES) { if (!G.owned[c.id]) continue; const rc = h('div', { class: 'rc' + (selCls === c.id ? ' sel' : '') + (placedIds.has(c.id) ? ' placed' : ''), onclick: () => { selCls = selCls === c.id ? null : c.id; selUnit = c.id; renderHub(); } }, h('span', { class: 'lv' }, 'Lv' + G.owned[c.id]), placedIds.has(c.id) ? h('span', { class: 'pl' }, '배치') : null, spriteThumb(c.id, 52), h('div', {}, c.ko)); ro.append(rc); }
+  content.append(h('div', { class: 'panel' }, h('h4', {}, '보유 유닛'), ro));
+  if (selUnit && G.owned[selUnit]) content.append(macroPanel(selUnit));
+  const resizeLoop = () => { cv.style.height = ''; fr.resize(); };
+  requestAnimationFrame(resizeLoop); fr.setTheme(REGIONS[Math.max(0, Math.min(13, selRegion < 0 ? 0 : selRegion))].th, 3);
+  cv.addEventListener('pointerdown', ev => {
+    const r = cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * CW, py = (ev.clientY - r.top) / r.height * CH; const [x, y] = fr.tileAt(px, py);
+    if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
+    const at = G.form.find(f => f.x === x && f.y === y);
+    if (selCls) {
+      if (y < 5) return toast('앞쪽 3줄(파란 칸)에만 배치할 수 있어요');
+      const ex = G.form.find(f => f.id === selCls);
+      if (ex) { if (at && at !== ex) { at.x = ex.x; at.y = ex.y; } ex.x = x; ex.y = y; }
+      else { if (at) G.form = G.form.filter(f => f !== at); else if (G.form.length >= mx) return toast(`편성은 최대 ${mx}명이에요 (클리어가 늘면 늘어나요)`); G.form.push({ id: selCls, x, y }); }
+      selCls = null; renderHub();
+    } else if (at) { selUnit = at.id; renderHub(); }
+  });
+  const loop = t => { const form = G.form.map(f => ({ fx: f.x, fy: f.y, sprite: f.id, face: -1, scale: 1, state: 'idle', uid: f.x * 9 + f.y, hp: 1, maxhp: 1, team: 'a', shield: 0, flash: 0, stun: 0, st: 0, dead: false, deadT: 0, fly: 0, boss: 0 })); fr.frame({ units: form, fx: [], proj: [], pop: [] }, t / 1000, { deploy: true, hl: selCls ? [] : [] });
+    formLoop = requestAnimationFrame(loop); }; formLoop = requestAnimationFrame(loop);
+}
+function macroPanel(id) {
+  const c = CLS[id], m = macroOf(id); const sel = (opts, val, fn) => { const s = h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => h('option', { value: v, ...(String(v) === String(val) ? { selected: '' } : {}) }, n))); return s; };
+  const placed = G.form.find(f => f.id === id);
+  return h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 배틀 매크로`), placed ? h('button', { class: 'btn ghost sm', onclick: () => { G.form = G.form.filter(f => f.id !== id); renderHub(); } }, '배치 해제') : null),
+    h('div', { class: 'hint' }, `스킬 "${c.sk.n}": ${c.sk.d} (쿨 ${c.sk.cd}초)`),
+    h('div', { class: 'mrow' }, h('label', {}, '타깃'), sel([['', `기본 (${{ near: '가까운 적', low: '체력 낮은 적', boss: '보스 우선' }[c.tgt]})`], ['near', '가까운 적'], ['low', '체력 낮은 적'], ['ranged', '원거리 적 우선'], ['back', '뒷줄 적 우선'], ['boss', '보스 우선']], m.tgt || '', v => { m.tgt = v || null; persist(); })),
+    h('div', { class: 'mrow' }, h('label', {}, '자세'), sel([['attack', '공격적'], ['kite', '거리 유지'], ['hold', '제자리 방어']], m.stance, v => { m.stance = v; persist(); })),
+    h('div', { class: 'mrow' }, h('label', {}, '스킬'), sel([['auto', '자동 사용'], ['manual', '수동 (버튼)'], ['hold', '아껴두기']], m.skill, v => { m.skill = v; persist(); })),
+    [['r1', '규칙 1'], ['r2', '규칙 2']].map(([k, n]) => h('div', { class: 'mrow' }, h('label', {}, n), sel(RULE_CONDS, m[k][0], v => { m[k][0] = v; persist(); }), h('span', {}, '→'), sel(RULE_ACTS, m[k][1], v => { m[k][1] = v; persist(); }))));
+}
+// 부대(영입/강화)
+function renderUnits() {
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'hint' }, '오드로 클래스를 영입하고 레벨을 올려요. 레벨이 오르면 체력과 공격력이 늘어나요. 25클래스 전부 쓸 수 있어요.')));
+  const grid = h('div', { class: 'cls' });
+  for (const c of CLASSES) {
+    const lv = G.owned[c.id]; const m = lvMult(lv || 1);
+    const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'}`),
+      h('div', { class: 'stat' }, `HP ${fmt(c.hp * m)} · 공격 ${fmt(c.atk * m)}`), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
+    if (!lv) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `영입 ◆${fmt(c.cost)}`));
+    else if (lv < MAX_LV) { const cost = lvCost(lv); card.append(h('button', { class: 'btn sm', onclick: () => { if (G.odd < cost) return toast('오드가 부족해요'); G.odd -= cost; G.owned[c.id]++; renderHub(); } }, `강화 ◆${fmt(cost)}`)); }
+    grid.append(card);
+  }
+  content.append(grid);
+}
+
+// ───────── 전투
+let cmdEl, bscr, bcv, br, hudT, hudW, banner, cardsEl, resultEl;
+function buildBattle() {
+  bcv = h('canvas', { class: 'board', style: 'border-radius:0' });
+  hudT = h('div', { class: 't' }, ''); hudW = h('div', { class: 'w' }, '');
+  banner = h('div', { id: 'banner' }, '');
+  const sp = [1, 2, 3].map(k => h('button', { 'data-sp': k, onclick: () => { G.speed = k; updSpeed(); persist(); } }, 'x' + k));
+  const rep = h('button', { id: 'rep', onclick: () => { G.repeat = !G.repeat; updSpeed(); persist(); } }, '반복');
+  const hud = h('div', { class: 'hud' }, hudT, hudW, sp, rep, h('button', { onclick: () => { if (battleRun && !battleRun.b.result) { battleRun.b.result = 'lose'; battleRun.quit = true; } } }, '포기'));
+  cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '전체 스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '집중 해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리 유지')); resultEl = h('div', { id: 'result', class: 'hidden' });
+  bscr = h('div', { id: 'battle', class: 'screen hidden' }, hud, h('div', { id: 'bwrap' }, bcv, banner), cmdEl, cardsEl, resultEl); app.append(bscr);
+  br = new Renderer(bcv);
+  bcv.addEventListener('pointerdown', ev => { if (!battleRun) return; const r = bcv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * CW, py = (ev.clientY - r.top) / r.height * CH; const [x, y] = br.tileAt(px, py);
+    const e = battleRun.b.enemies.filter(u => Math.abs(u.x - x) <= 1 && Math.abs(u.y - y) <= 1).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    if (e) { battleRun.b.focus = battleRun.b.focus === e ? null : e; toast(battleRun.b.focus ? `집중 공격: ${e.ko}` : '집중 공격 해제'); } });
+  window.addEventListener('resize', () => br && br.resize());
+}
+function setStance(st) { if (!battleRun) return; for (const u of battleRun.b.allies) u.macro.stance = st; toast({ hold: '전원 제자리 방어', attack: '전원 돌격', kite: '전원 거리 유지' }[st]); }
+function updSpeed() { for (const b of bscr.querySelectorAll('[data-sp]')) b.classList.toggle('on', +b.dataset.sp === G.speed); $('#rep', bscr).classList.toggle('on', G.repeat); }
+function startStage(r, s) {
+  if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
+  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id], f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null));
+  const b = new Battle(allies, info, { seed: Date.now() & 0xffff });
+  battleRun = { b, r, s, rewarded: false, startedAt: performance.now() }; show('battle'); resultEl.classList.add('hidden'); br.resize(); br.setTheme(REGIONS[r].th, r * 8 + s + 1); updSpeed();
+  hudT.textContent = `지역 ${r + 1}-${s + 1} · ${REGIONS[r].ko}`; buildCards(b); stats.battles++;
+}
+const stats = { battles: 0 };
+function buildCards(b) {
+  cardsEl.innerHTML = ''; battleRun.cards = [];
+  for (const u of b.units.filter(u => u.team === 'a')) {
+    const sk = h('button', { class: 'sk', onclick: () => { if (u.dead) return; if (u.cdS <= 0) { u.manual = true; } else toast('스킬 재사용 대기 중'); } }, h('i'), h('span', {}, u.sk.n));
+    const modeT = h('span', { class: 'mode' }, { auto: '자동', manual: '수동', hold: '보류' }[u.macro.skill]);
+    const hp = h('div', { class: 'hp' }, h('i')); const card = h('div', { class: 'uc' }, modeT, spriteThumb(u.sprite, 44), h('div', {}, u.ko + ' Lv' + u.lv), hp, sk); cardsEl.append(card); battleRun.cards.push({ u, card, hp: hp.firstChild, sk, skI: sk.firstChild });
+  }
+}
+function updCards() {
+  for (const c of battleRun.cards) { const u = c.u; c.card.classList.toggle('dead', u.dead); c.hp.style.width = Math.max(0, u.hp / u.maxhp * 100) + '%'; const rdy = !u.dead && u.cdS <= 0; c.sk.classList.toggle('rdy', rdy); c.skI.style.width = (u.cdS > 0 ? Math.min(100, u.cdS / u.sk.cd * 100) : 0) + '%'; }
+  // 소환수 카드는 생략
+}
+function finish(b) {
+  const br_ = battleRun; if (br_.rewarded) return; br_.rewarded = true; const p = br_.r * 8 + br_.s; const win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 }; G.stats.battles++;
+  let rw = 0, first = false;
+  if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
+  persist();
+  const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
+  resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
+  const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `지역 ${br_.r + 1}-${br_.s + 1} 클리어` : '유닛을 강화하거나 편성을 바꿔 보세요'), h('div', { class: 'rw' }, `오드 ◆ +${fmt(rw)}${first ? ' (첫 클리어 보너스)' : ''}`));
+  const btns = h('div', { class: 'btns' });
+  if (win && G.repeat && !br_.manualStop) { btns.append(h('div', { class: 'hint', style: 'width:100%' }, '반복 전투 중... 곧 다시 시작해요')); br_.auto = setTimeout(() => { if (battleRun === br_) startStage(br_.r, br_.s); }, 1800); }
+  btns.append(h('button', { class: 'btn ghost', onclick: () => { clearTimeout(br_.auto); battleRun = null; selRegion = br_.r; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => { clearTimeout(br_.auto); startStage(br_.r, br_.s); } }, '다시'));
+  if (nxt) btns.append(h('button', { class: 'btn gold', onclick: () => { clearTimeout(br_.auto); startStage(nxt[0], nxt[1]); } }, '다음'));
+  if (!win) btns.append(h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화'));
+  box.append(btns); resultEl.append(box);
+}
+let last = 0;
+function loop(ts) {
+  const dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
+  if (battleRun && !bscr.classList.contains('hidden')) {
+    const b = battleRun.b; const sp = G.speed || 1; let rem = dt * sp; while (rem > 0) { const d = Math.min(1 / 30, rem); b.update(d); rem -= d; if (b.result) break; }
+    br.frame(b, ts / 1000); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`;
+    if (b.announce) { banner.textContent = b.announce.txt; banner.classList.toggle('on', b.announce.t < 1.2); } else banner.classList.remove('on');
+    if (b.result && !battleRun.rewarded) finish(b);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ───────── 시작
+(async function boot() {
+  const lbar = $('#lbar'); await loadAssets(p => { lbar.style.width = Math.round(p * 100) + '%'; });
+  buildTitle(); buildHub(); buildBattle(); $('#loading').remove(); show('title'); requestAnimationFrame(loop);
+  window.__fs = { get G() { return G; }, get run() { return battleRun; }, startStage, enterHub, renderHub, setTab: t => { tab = t; renderHub(); }, save: persist };
+  if (params.get('all')) { for (const c of CLASSES) G.owned[c.id] = Math.max(G.owned[c.id] || 0, +params.get('lv') || 10); G.odd = 99999; }
+  if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: i % 4 + 2, y: 5 + Math.floor(i / 4) })); }
+  if (params.get('go')) { const [r, s] = params.get('go').split('-').map(Number); startStage(r, s); }
+  else if (params.get('tab')) { tab = params.get('tab'); enterHub(); }
+})();
