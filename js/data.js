@@ -119,3 +119,16 @@ export const stageReward = (p, first, nW = 3) => Math.round((60 + 22 * p) * (fir
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
 // 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
 for (const c of CLASSES) if (['힐러', '알케미스트', '클레릭', '프리스트'].includes(c.ko)) c.sk.d += ' · 패시브: 공명 모으기';
+
+// 스탯 파생 (원작식): 물리 직업은 Att, 마법/치유/지원 직업은 Mag를 주 공격력으로 사용. M-Def 상한 95%.
+export const MAG_ROLES = new Set(['마법', '치유', '지원']);
+export const MAG_PROJ = new Set(['fire', 'frost', 'dark', 'orb', 'bolt', 'spore']);
+export const DEF_CAP = 0.95;
+const SPEED_BY_ROLE = { '암살': 1.3, '원거리': 1.0, '근접': 1.0, '전열': 0.85, '마법': 0.95, '치유': 1.0, '지원': 0.95 };
+export function derive(def, m, lv, enemy) {
+  const isMag = enemy ? (MAG_PROJ.has(def.proj) && def.rng > 2.5) : MAG_ROLES.has(def.role);
+  const base = def.atk * m, d = def.def * (1 + (enemy ? 0.03 : 0.04) * (lv - 1));
+  const speed = enemy ? (def.mv >= 2 ? 1.15 : 1.0) : (SPEED_BY_ROLE[def.role] || 1);
+  const crit = def.crit ?? (def.role === '암살' ? 0.2 : def.id === 'uf-archer' ? 0.25 : 0.08);
+  return { isMag, atk: isMag ? base * 0.5 : base, mag: isMag ? base : base * 0.4, def: d, mdef: d * (isMag ? 1.3 : 0.6) + (def.role === '치유' || def.role === '지원' ? 2 : 0), speed, crit };
+}

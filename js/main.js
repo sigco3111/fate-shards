@@ -1,4 +1,4 @@
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY, derive } from './data.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
@@ -108,7 +108,7 @@ function renderUnits() {
   for (const c of CLASSES) {
     const lv = G.owned[c.id]; const m = lvMult(lv || 1);
     const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'}`),
-      h('div', { class: 'stat' }, `HP ${fmt(c.hp * m)} · 공격 ${fmt(c.atk * m)}`), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
+      h('div', { class: 'stat' }, (() => { const s = derive({ ...c, id: c.id }, m, lv || 1, false); return `HP ${fmt(c.hp * m)} · ${s.isMag ? '마공 ' + fmt(s.mag) : '공격 ' + fmt(s.atk)} · 방어 ${fmt(s.def)} · 마방 ${fmt(s.mdef)} · 속도 ${s.speed.toFixed(2)} · 치명 ${Math.round(s.crit * 100)}%`; })()), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
     if (!lv) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `영입 ◆${fmt(c.cost)}`));
     else if (lv < MAX_LV) { const cost = lvCost(lv); card.append(h('button', { class: 'btn sm', onclick: () => { if (G.odd < cost) return toast('오드가 부족해요'); G.odd -= cost; G.owned[c.id]++; renderHub(); } }, `강화 ◆${fmt(cost)}`)); }
     grid.append(card);

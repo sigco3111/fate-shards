@@ -1,6 +1,6 @@
 // 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
 import { PFX } from './pfxmeta.js';
-import { GX, GY, CLS, ENEMY, lvMult, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
+import { GX, GY, CLS, ENEMY, lvMult, derive, DEF_CAP, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
 // 평타 휘두르기 이펙트(클래스 스프라이트 id별). 배열이면 번갈아 사용
@@ -12,10 +12,10 @@ export const RULE_CONDS = [['none', '(없음)'], ['self30', '자신 HP 30% 이�
 export const RULE_ACTS = [['none', '(없음)'], ['retreat', '뒤로 물러남'], ['skillnow', '스킬 즉시 사용'], ['focuslow', '체력 낮은 적 집중'], ['focusboss', '보스 집중']];
 
 export function makeUnit(def, team, x, y, lv, extra = {}) {
-  const m = lvMult(lv);
+  const m = lvMult(lv); const ds = derive({ ...def, id: def.sprite }, m, lv, team === 'e' || !!extra.summon);
   const u = {
     uid: UID++, team, sprite: def.sprite, ko: def.ko, role: def.role || '', x, y, tx: x, ty: y, fx: x, fy: y,
-    maxhp: Math.round(def.hp * m), atk: def.atk * m, def: def.def * (1 + 0.04 * (lv - 1)), aspd: def.aspd, rng: def.rng, mv: def.mv, proj: def.proj || null,
+    maxhp: Math.round(def.hp * m), atk: ds.atk, mag: ds.mag, mdef: ds.mdef, isMag: ds.isMag, speed: ds.speed, crit: ds.crit, def: ds.def, aspd: def.aspd, rng: def.rng, mv: def.mv, proj: def.proj || null,
     sk: def.sk || null, lv, fly: !!def.fly, scale: def.scale || 1, boss: !!def.boss,
     state: 'idle', st: 0, face: team === 'a' ? -1 : 1, cdA: Math.random() * 0.5, cdS: def.sk ? def.sk.cd * 0.4 : 0, target: null,
     shield: 0, shieldT: 0, buffs: [], dots: [], stun: 0, taunt: null, flash: 0, kb: 0, dead: false, deadT: 0,
@@ -28,7 +28,7 @@ export function enemyUnit(kind, p, x, y, boss = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
   const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : 1, boss: !!boss, sprite: 'e-' + kind }, 'e', x, y, 1);
-  u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; u.atk = t.atk * em * atkm; return u;
+  u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * em * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
 }
 export function buildWaves(r, s) {
   const reg = REGIONS[r], p = r * STAGES_PER_REGION + s, boss = s === STAGES_PER_REGION - 1;
@@ -103,7 +103,7 @@ export class Battle {
     for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
     for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
     if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
-    u.cdA -= dt; u.cdS -= dt; if (u.retreat > 0) u.retreat -= dt;
+    u.cdA -= dt * u.speed; u.cdS -= dt * u.speed; if (u.retreat > 0) u.retreat -= dt;
     if (u.stun > 0) { u.stun -= dt; if (u.state === 'atk') { u.state = 'idle'; u.pend = null; } u.state = u.state === 'hit' ? 'hit' : 'idle'; return; }
     if (u.state === 'hit') { if (u.st > 0.28) { u.state = 'idle'; u.st = 0; } else return; }
     if (u.state === 'atk') {
@@ -209,7 +209,7 @@ export class Battle {
     const sp = this.statMul(u, 'aspd'); u.cdA = u.aspd / sp; u.state = 'atk'; u.st = 0; u.atkDur = Math.min(0.9, Math.max(0.35, u.aspd * 0.6 / sp)); this.faceTo(u, tgt);
     u.pend = { at: u.atkDur * 0.55, fn: () => this.doAttack(u, tgt) };
   }
-  dmgOf(u, mult = 1) { return u.atk * this.statMul(u, 'atk') * mult; }
+  dmgOf(u, mult = 1) { return (u.isMag ? u.mag : u.atk) * this.statMul(u, 'atk') * mult; }
   doAttack(u, tgt) {
     if (u.dead) return; if (tgt.dead) { tgt = this.pickTarget(u, this.foes(u)); if (!tgt) return; }
     const dmg = this.dmgOf(u, 1);
@@ -221,9 +221,10 @@ export class Battle {
   // 피해 계산
   hurt(t, raw, src, o = {}) {
     if (t.dead) return 0;
-    const df = t.def * this.statMul(t, 'def');
-    let dmg = o.pure ? raw : raw * (100 / (100 + df * 3));
-    let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < 0.1) { dmg *= 1.5; crit = true; }
+    const magic = !!(src && src.isMag), df = (magic ? t.mdef : t.def) * this.statMul(t, 'def');
+    if (!o.pure && !o.dot && t.speed > 1 && this.rand() < Math.min(0.25, (t.speed - 1) * 0.5)) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '회피', c: '#cfe8ff', ox: 0 }); return 0; }
+    let dmg = o.pure ? raw : raw * Math.max(1 - DEF_CAP, 100 / (100 + df * 3));
+    let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < (src.crit || 0.08)) { dmg *= 1.5; crit = true; }
     dmg = Math.max(1, Math.round(dmg));
     const sh0 = t.shield; if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
     t.hp -= dmg; t.flash = 0.12; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
