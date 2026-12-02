@@ -1,4 +1,4 @@
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, derive, REQS, skillsFor } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
@@ -138,6 +138,22 @@ function renderUnits() {
   const cs = h('div', { class: 'panel' }, h('b', {}, '주점 · 소모품'), h('div', { class: 'hint' }, '전투 중 직접 쓸 수 있는 유일한 행동이에요. 체력 포션: 아군 전체 35% 회복. 공명 약: 공명 50% 충전.'));
   for (const [k, n, pr] of [['hp', '체력 포션', 90], ['res', '공명 약', 120]]) cs.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${n} (보유 ${G.pot[k] || 0})`), h('button', { class: 'btn sm', onclick: () => { if (G.odd < pr) return toast('오드가 부족해요'); G.odd -= pr; G.pot[k] = (G.pot[k] || 0) + 1; persist(); renderHub(); } }, `◆${pr}`)));
   content.append(cs);
+  // 주점: 소문 (다음 지역의 적 특성/보스 정보)
+  const [rr] = SV.nextStage(G); const R = REGIONS[Math.min(rr, REGIONS.length - 1)];
+  const rp = h('div', { class: 'panel' }, h('b', {}, '주점 · 소문'), h('div', { class: 'hint' }, `다음 지역 "${R.ko}"의 소문을 들어요. 한 번 들으면 계속 볼 수 있어요.`));
+  G.rumor = G.rumor || {};
+  const trs = [...new Set(R.pool.flatMap(k => (ENEMY[k] || {}).tr || []))].map(t => TRAIT_KO[t]);
+  if (G.rumor[rr]) rp.append(h('div', { class: 'hint' }, `보스: ${(ENEMY[R.boss[0]] || {}).ko || '?'} · 특성 적: ${trs.length ? trs.join(', ') : '없음'} · 권장 대비: ${trs.includes('마법 무효') ? '물리 직업 ' : ''}${trs.includes('은신') ? '탐색 스킬 ' : ''}${trs.includes('독') ? '치유 ' : ''}${trs.length ? '' : '특별한 대비 없음'}`));
+  else rp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, '소문 듣기'), h('button', { class: 'btn sm', onclick: () => { if (G.odd < 150) return toast('오드가 부족해요'); G.odd -= 150; G.rumor[rr] = 1; persist(); renderHub(); } }, '◆150')));
+  content.append(rp);
+  // 장비 판매
+  const eqUsed = new Set(Object.values(G.eq || {}).flatMap(e => Object.values(e)));
+  const spare = (G.inv || []).filter(i => !eqUsed.has(i.uid));
+  const price = i => Math.round(25 * i.tier * (1 + i.rar));
+  const sp = h('div', { class: 'panel' }, h('b', {}, `장비 판매 (미장착 ${spare.length}개)`), h('div', { class: 'hint' }, '장착하지 않은 장비를 오드로 바꿔요.'));
+  if (spare.length) sp.append(h('button', { class: 'btn sm', onclick: () => { const low = spare.filter(i => i.rar === 0); if (!low.length) return toast('일반 등급이 없어요'); const g = low.reduce((a, i) => a + price(i), 0); const ids = new Set(low.map(i => i.uid)); G.inv = G.inv.filter(i => !ids.has(i.uid)); G.odd += g; toast(`일반 ${low.length}개 판매 +${g}`); persist(); renderHub(); } }, '일반 등급 모두 판매'));
+  for (const i of spare.sort((a, b) => b.tier - a.tier || b.rar - a.rar).slice(0, 12)) sp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1;font-size:12px' }, `${itemName(i)}: ${itemDesc(i)}`), h('button', { class: 'btn sm', onclick: () => { G.inv = G.inv.filter(x => x.uid !== i.uid); G.odd += price(i); persist(); renderHub(); } }, `+${price(i)}`)));
+  content.append(sp);
 }
 
 // ───────── 전투
