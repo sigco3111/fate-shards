@@ -132,3 +132,7 @@ export function derive(def, m, lv, enemy) {
   const crit = def.crit ?? (def.role === '암살' ? 0.2 : def.id === 'uf-archer' ? 0.25 : 0.08);
   return { isMag, atk: isMag ? base * 0.5 : base, mag: isMag ? base : base * 0.4, def: d, mdef: d * (isMag ? 1.3 : 0.6) + (def.role === '치유' || def.role === '지원' ? 2 : 0), speed, crit };
 }
+// 글로벌 쿨타임: 같은 그룹의 대형 스킬은 한 부대에서 동시에(2.5초 내) 연속 시전할 수 없음
+export const GCD_GROUPS = { '화염 폭풍': 'bigA', '포격': 'bigA', '성광': 'bigA', '연쇄 번개': 'bigA', '저격': 'bigA', '해골 소환': 'sum', '정령 소환': 'sum', '수호의 빛': 'sup', '가호': 'sup', '축복': 'sup', '왕의 호령': 'sup' };
+export const GCD_TIME = 2.5;
+for (const c of CLASSES) if (GCD_GROUPS[c.sk.n]) { c.sk.g = GCD_GROUPS[c.sk.n]; c.sk.d += ' · 같은 그룹 스킬과 글로벌 쿨타임 공유'; }
