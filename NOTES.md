@@ -154,3 +154,6 @@
 
 ## 12/2 22:52 pfx 백그라운드 로딩
 - 이펙트 시트 628KB를 부팅 프리로드에서 제외, 부팅 완료 후 백그라운드 로딩으로 변경(그리기 코드는 원래 미로딩 프레임 건너뜀). 부팅 다운로드 ~1.8MB→~1.2MB.
+
+## 12/2 22:52 회귀 테스트 + CREDITS 정정
+- 오늘 UI/로딩 변경 후 빠른 테스트 전수 통과(nan/arena/items/macro/skillsx3/traits/deep bad 0). auto/autoequip 기준편성 수치 기존과 동일. CREDITS.md pfx 시트 수 32→33종 정정.
