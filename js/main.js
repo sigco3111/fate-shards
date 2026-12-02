@@ -124,6 +124,13 @@ function renderMap() {
     const ap = h('div', { class: 'panel' }, h('b', {}, '투기장'), h('div', { class: 'hint' }, open ? `다른 직업 팀과 겨뤄요. 이길수록 상대가 늘고 강해져요. 3단마다 장비 보상. 현재 ${G.arena || 0}단 통과.` : '지역 3 보스를 쓰러뜨리면 열려요.'));
     if (open) ap.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${nk}단 도전`), h('button', { class: 'btn gold sm', onclick: () => startArena() }, '입장')));
     content.append(ap); }
+  { G.ach = G.ach || {}; const own = Object.keys(G.owned).length, maxLv = Math.max(0, ...Object.values(G.owned)), wins = (G.stats && G.stats.wins) || 0;
+    const AL = [['첫 걸음', '스테이지 1개 클리어', cl >= 1, 100], ['초원의 끝', '지역 1 클리어', cl >= 8, 200], ['모험가', '스테이지 24개 클리어', cl >= 24, 400], ['절반의 길', '스테이지 56개 클리어', cl >= 56, 900], ['운명을 마주하다', '스테이지 112개 클리어', cl >= 112, 3000],
+      ['동료 모으기', '유닛 8종 보유', own >= 8, 300], ['대부대', '유닛 16종 보유', own >= 16, 900], ['수련', '유닛 Lv 30 달성', maxLv >= 30, 500], ['한계 돌파', '유닛 Lv 70 달성', maxLv >= 70, 1500],
+      ['승전보', '전투 50회 승리', wins >= 50, 600], ['투기장 도전자', '투기장 5단 통과', (G.arena || 0) >= 5, 700], ['심연을 걷다', '심연 탑 10층 도달', (G.deep || 0) >= 10, 1200], ['박물학자', '적 도감 20종 등록', (G.seen || []).length >= 20, 500]];
+    const ap = h('div', { class: 'panel' }, h('b', {}, '업적'), h('div', { class: 'hint' }, `달성 ${AL.filter(a => a[2]).length}/${AL.length}. 달성하면 오드를 받을 수 있어요.`));
+    for (const [nm, ds, ok, rw] of AL) { const got = !!G.ach[nm]; ap.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${ok ? '★ ' : ''}${nm} · ${ds}`), got ? h('small', {}, '수령 완료') : ok ? h('button', { class: 'btn gold sm', onclick: () => { G.ach[nm] = 1; G.odd += rw; persist(); renderHub(); } }, `+${rw} 오드`) : h('small', {}, `보상 ${rw}`))); }
+    content.append(ap); }
   { G.seen = G.seen || []; let ch = false; for (const k of SEEN) if (!G.seen.includes(k)) { G.seen.push(k); ch = true; } if (params.get('all')) for (const k of Object.keys(ENEMY)) if (!G.seen.includes(k)) G.seen.push(k); if (ch) persist();
     const keys = Object.keys(ENEMY), got = keys.filter(k => G.seen.includes(k)).length;
     const bp = h('div', { class: 'panel' }, h('b', {}, '적 도감'), h('div', { class: 'hint' }, `만난 적 ${got}/${keys.length}. 이름과 기본 능력, 특성이 기록돼요.`));
