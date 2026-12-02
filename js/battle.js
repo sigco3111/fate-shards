@@ -113,7 +113,7 @@ export class Battle {
     }
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
-    for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
+    for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.pct ? Math.max(1, Math.round(u.hp * d.pct)) : d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
     if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
     u.cdA -= dt * u.speed; u.cdS -= dt * u.speed; if (u.skl) for (let i = 1; i < u.skl.length; i++) u.skl[i].cd -= dt * u.speed; if (u.retreat > 0) u.retreat -= dt;
     if (u.stun > 0) { u.stun -= dt; if (u.state === 'atk') { u.state = 'idle'; u.pend = null; } u.state = u.state === 'hit' ? 'hit' : 'idle'; return; }
@@ -261,7 +261,7 @@ export class Battle {
       this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.12, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: () => { if (!tgt.dead) this.hurt(tgt, dmg, u, { basic: true }); } });
     } else { this.hurt(tgt, dmg, u, { basic: true });
       if (u.tr && u.tr.includes('aoe')) for (const o2 of this.foes(u)) if (o2 !== tgt && Math.hypot(o2.x - tgt.x, o2.y - tgt.y) <= 1.3) this.hurt(o2, dmg * 0.6, u, { noFx: false });
-      if (u.tr && u.tr.includes('poison') && !tgt.dead) tgt.dots.push({ t: 4, tick: 1, v: Math.max(1, Math.round(tgt.maxhp * 0.03)), src: u }); }
+      if (u.tr && u.tr.includes('poison') && !tgt.dead) { const ex = tgt.dots.find(d => d.pct && d.src === u); if (ex) ex.t = 5; else tgt.dots.push({ t: 5, tick: 1, pct: 0.05, src: u }); }; }
     // 힐러 계열: 약한 평타
   }
   // 피해 계산
