@@ -1,4 +1,4 @@
-if (process.env.HPX) globalThis.HPX = +process.env.HPX; if (process.env.ATX) globalThis.ATX = +process.env.ATX; if (process.env.TIERK) globalThis.TIERK = +process.env.TIERK; if (process.env.TIERLOW) globalThis.TIERLOW = +process.env.TIERLOW; // 후반부(R11~R14) 현실적 조건 측정: 전 클래스 보유(Lv 85~99), 자동 편성/매크로/장비, 티어 5~7 장비
+import './cfg.mjs';
 import { Battle, buildWaves, allyFromRoster } from '../js/battle.js';
 import { CLASSES, CLS, skillsFor } from '../js/data.js';
 import { rollItem } from '../js/items.js';

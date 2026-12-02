@@ -248,7 +248,7 @@ export class Battle {
     if (m.stance === 'hold' || hold) return;
     this.stepToward(u, tgt);
   }
-  freeCell(x, y) { return x >= 0 && y >= 0 && x < GX && y < GY && !this.occ[y][x]; }
+  freeCell(x, y) { if (x < 0 || y < 0 || x >= GX || y >= GY) return false; const o = this.occ[y][x]; if (o && o.dead) { this.occ[y][x] = null; return true; } return !o; } // 12/3: 시체가 칸을 막아 적이 멈추던 버그 수정(죽은 유닛 점유 무시)
   beginMove(u, nx, ny) {
     this.occ[ny][nx] = u; u.sx = u.x; u.sy = u.y; u.tx = nx; u.ty = ny; u.state = 'move'; u.mt = 0; const dd = Math.hypot(nx - u.x, ny - u.y);
     u.mdur = dd / (u.mv * this.statMul(u, 'spd')); u.st = 0;
