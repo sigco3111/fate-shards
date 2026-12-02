@@ -82,7 +82,7 @@ function worldMap(nr, ns) {
     const unlocked = r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0); const done = Array.from({ length: 8 }, (_, i) => G.clear[r + '-' + i] ? 1 : 0).reduce((a, b) => a + b, 0);
     const [fx, fy] = NODES[r];
     inner.append(h('div', { class: 'wn' + (unlocked ? '' : ' lock') + (done === 8 ? ' done' : '') + (r === nr ? ' cur' : '') + (selRegion === r ? ' sel' : ''), style: `left:${fx * W}px;top:${fy * Hh}px`, onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; mapScroll = [sc.scrollLeft, sc.scrollTop]; renderHub(); } } },
-      r === nr ? h('em', { class: 'wm' }, '▼') : null, h('b', {}, unlocked ? r + 1 : '🔒'), h('span', {}, reg.ko), unlocked ? h('small', {}, `${done}/8`) : null));
+      r === nr ? h('em', { class: 'wm' }, '▼') : null, h('b', {}, unlocked ? r + 1 : '🔒'), h('span', {}, unlocked ? reg.ko : '???'), unlocked ? h('small', {}, `${done}/8`) : null));
   });
   sc.append(inner); content.append(h('div', { class: 'wmwrap' }, sc));
   requestAnimationFrame(() => { if (mapScroll) sc.scrollTo(mapScroll[0], mapScroll[1]); else { const [fx, fy] = NODES[Math.min(13, nr)]; sc.scrollTo(fx * W - sc.clientWidth / 2, fy * Hh - sc.clientHeight / 2); } });
