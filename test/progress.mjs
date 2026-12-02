@@ -1,4 +1,4 @@
-if (process.env.RWD) globalThis.RWD = +process.env.RWD; if (process.env.DIFF) globalThis.DIFF = +process.env.DIFF; if (process.env.LATE) globalThis.LATE = +process.env.LATE;
+if (process.env.EA) globalThis.EA = +process.env.EA; if (process.env.RWD) globalThis.RWD = +process.env.RWD; if (process.env.DIFF) globalThis.DIFF = +process.env.DIFF; if (process.env.LATE) globalThis.LATE = +process.env.LATE;
 import { Battle, buildWaves, allyFromRoster } from '../js/battle.js';
 import { CLASSES, lvCost, stageReward, capacity, ratioOf, MAX_LV, REQS } from '../js/data.js';
 const byKo = n => CLASSES.find(c => c.ko === n);
@@ -9,7 +9,7 @@ const deficits = c => (REQS[c.ko] || []).map(([n, l]) => [byKo(n), l - (owned[by
 const rows = [[3,2,4,5],[2,3,4,5],[2,4,5,6],[1,3,6,5],[5,2,6,6],[3,4,6,6],[4,6,2,6],[6,3,5,5]];
 function fight(r, s) {
   const ids = party(); const allies = ids.map((id, i) => { const c = CLASSES.find(c => c.id === id); const melee = c.rng < 2; const y = melee ? 12 : 14 - (i % 2); return allyFromRoster(c, owned[id], [2,3,1,4,2,3,1,4][i], y + (i>=4?0:0) , null); });
-  const W = buildWaves(r, s); const b = new Battle(allies, W, { seed: r * 31 + s * 7 + Math.floor(Math.random() * 999) }); let t = 0; while (!b.result && t < 200 + W.waves.length * 30) { b.update(1 / 30); t += 1 / 30; } return { win: b.result === 'win', t, nW: W.waves.length };
+  const W = buildWaves(r, s); const b = new Battle(allies, W, { seed: r * 31 + s * 7 + Math.floor(Math.random() * 999) }); let t = 0, mn = 1, k = 0; const al = b.units.filter(u => u.team === 'a'); const mx = al.reduce((a, u) => a + u.maxhp, 0); while (!b.result && t < 200 + W.waves.length * 30) { b.update(1 / 30); t += 1 / 30; if (++k % 15 === 0) mn = Math.min(mn, al.reduce((a, u) => a + (u.dead ? 0 : Math.max(0, u.hp)), 0) / mx); } return { win: b.result === 'win', t, nW: W.waves.length, mn, dead: al.filter(u => u.dead).length };
 }
 function spend() {
   for (;;) {
@@ -32,9 +32,9 @@ import fs from 'fs';
 if (process.env.LOAD && fs.existsSync(process.env.LOAD)) { const st = JSON.parse(fs.readFileSync(process.env.LOAD)); for (const k of Object.keys(owned)) delete owned[k]; Object.assign(owned, st.owned); odd = st.odd; battles = st.battles || 0; totalT = st.totalT || 0; for (const c of st.clear) clear.add(c); }
 for (let r = +(process.env.START || SR); r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++) {
   let tries = 0, ok = false;
-  while (!ok && tries < 40) { const res = fight(r, s); tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); achGive(); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
+  while (!ok && tries < 40) { const res = fight(r, s); globalThis.__mn = res.mn; globalThis.__dead = res.dead; tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); achGive(); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
   if (s === 7 || !ok) console.log('region', r + 1, 'tries', tries, 'min', Math.round(totalT / 60), ok ? 'ok' : 'STUCK');
-  rep.push([r + 1, s + 1, tries, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i]))), Object.keys(owned).length]);
+  rep.push([r + 1, s + 1, tries, (globalThis.__mn ?? 0).toFixed(2), globalThis.__dead ?? 0, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i]))), Object.keys(owned).length]);
   if (!ok) break;
 }
 if (process.env.SAVE) fs.writeFileSync(process.env.SAVE, JSON.stringify({ owned, odd, clear: [...clear], battles, totalT }));
