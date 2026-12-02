@@ -234,3 +234,5 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 button:focus-visible,select:focus-visible{outline:2px solid #e8c06a;outline-offset:2px}
 .rc .lv,.rc .pl{font-size:9px;letter-spacing:-.3px}
 .mrow.mslot{flex-wrap:wrap;row-gap:4px}.mrow.mslot>select:first-of-type{flex:1 1 calc(100% - 34px);min-width:0}.mrow.mslot>span{margin-left:34px}.mrow.mslot>select:last-of-type{flex:1;min-width:0}
+.mrow.mslot>span{display:none}.mrow.mslot>select:last-of-type{margin-left:34px}
+.mrow.mslot>select:last-of-type{flex:1 1 calc(100% - 34px)}
