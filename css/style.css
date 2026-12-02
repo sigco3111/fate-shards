@@ -166,3 +166,5 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .cmds.pot button{min-height:34px;height:34px}
 
 #title canvas.logoc{width:min(88vw,420px);height:auto;image-rendering:pixelated;margin-bottom:6px}
+
+.cmds button{white-space:nowrap}.hud .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
