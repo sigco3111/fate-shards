@@ -149,7 +149,8 @@ function renderMap() {
   { G.ach = G.ach || {}; const own = Object.keys(G.owned).length, maxLv = Math.max(0, ...Object.values(G.owned)), wins = (G.stats && G.stats.wins) || 0;
     const AL = [['첫 걸음', '스테이지 1개 클리어', cl >= 1, 100], ['초원의 끝', '지역 1 클리어', cl >= 8, 200], ['모험가', '스테이지 24개 클리어', cl >= 24, 400], ['절반의 길', '스테이지 56개 클리어', cl >= 56, 900], ['운명을 마주하다', '스테이지 112개 클리어', cl >= 112, 3000],
       ['동료 모으기', '유닛 8종 보유', own >= 8, 300], ['대부대', '유닛 16종 보유', own >= 16, 900], ['수련', '유닛 Lv 30 달성', maxLv >= 30, 500], ['한계 돌파', '유닛 Lv 70 달성', maxLv >= 70, 1500],
-      ['승전보', '전투 50회 승리', wins >= 50, 600], ['투기장 도전자', '투기장 5단 통과', (G.arena || 0) >= 5, 700], ['심연을 걷다', '심연 탑 10층 도달', (G.deep || 0) >= 10, 1200], ['박물학자', '적 도감 20종 등록', (G.seen || []).length >= 20, 500]];
+      ['승전보', '전투 50회 승리', wins >= 50, 600], ['투기장 도전자', '투기장 5단 통과', (G.arena || 0) >= 5, 700], ['심연을 걷다', '심연 탑 10층 도달', (G.deep || 0) >= 10, 1200], ['박물학자', '적 도감 20종 등록', (G.seen || []).length >= 20, 500],
+      ['전설의 부대', '유닛 25종 모두 영입', own >= 25, 2500], ['정점', '유닛 Lv 99 달성', maxLv >= 99, 2500], ['백전노장', '전투 200회 승리', wins >= 200, 1500], ['투기장의 왕', '투기장 15단 통과', (G.arena || 0) >= 15, 2000], ['심연의 끝자락', '심연 탑 25층 도달', (G.deep || 0) >= 25, 3000]];
     const ap = h('div', { class: 'panel' }, h('b', {}, '업적'), h('div', { class: 'hint' }, `달성 ${AL.filter(a => a[2]).length}/${AL.length}. 달성하면 오드를 받을 수 있어요.`));
     for (const [nm, ds, ok, rw] of AL) { const got = !!G.ach[nm]; ap.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${ok ? '★ ' : ''}${nm} · ${ds}`), got ? h('small', {}, '수령 완료') : ok ? h('button', { class: 'btn gold sm', onclick: () => { G.ach[nm] = 1; G.odd += rw; persist(); renderHub(); } }, `+${rw} 오드`) : h('small', {}, `보상 ${rw}`))); }
     content.append(ap); }
