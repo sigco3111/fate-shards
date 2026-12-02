@@ -157,3 +157,6 @@
 
 ## 12/2 22:52 회귀 테스트 + CREDITS 정정
 - 오늘 UI/로딩 변경 후 빠른 테스트 전수 통과(nan/arena/items/macro/skillsx3/traits/deep bad 0). auto/autoequip 기준편성 수치 기존과 동일. CREDITS.md pfx 시트 수 32→33종 정정.
+
+## 12/2 22:57 결과 화면 드랍 티어 색상
+- 승리 결과 화면의 획득 아이템명을 티어별 색상으로 표시(T1 회색~T7 빨강, 3개 결과 화면 공통 dropLine 헬퍼). 지역 1-1 클리어 캡처로 렌더 확인(T1이라 색 대비는 미미). 회귀 nan 통과.

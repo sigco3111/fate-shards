@@ -207,6 +207,16 @@ function macroPanel(id) {
     [0, 1, 2, 3, 4].map(i => { const sl = m.slots[i]; const ow = condOwned(); const opts = [['', '(비어 있음)'], ...COND_LIST.filter(c => ow[c[0]] || (sl && sl.c === c[0])).map(c => [c[0], `[${c[2]}] ${c[1]}`])];
       return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS.map(([v, n]) => /^skill/.test(v) ? [v, n + (sk[(+v.slice(5) || 1) - 1] ? ': ' + sk[(+v.slice(5) || 1) - 1].n : ' (없음)')] : [v, n]), sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
 }
+function dropLine(drops) {
+  const TIERC = ['#9aa4b0', '#8fd6a0', '#7fb2e8', '#c39ae8', '#e8c06a', '#e89a5a', '#e86a6a'];
+  const row = h('div', { class: 'hint' }, '획득: ');
+  drops.forEach((i, k) => {
+    if (k) row.append(' / ');
+    if (i.slot === 'p') row.append(i.ko);
+    else row.append(h('span', { style: 'color:' + TIERC[Math.min(6, (i.tier || 1) - 1)] }, `${itemName(i)} (${itemDesc(i)})`));
+  });
+  return row;
+}
 // 부대(영입/강화)
 function renderHire() { renderUnits(true); }
 const RUMORS = [
@@ -310,7 +320,7 @@ function finishArena(b, br_) {
   if (win) { G.arena = Math.max(G.arena || 0, k); G.odd += rw; G.stats.wins++; if (k % 3 === 0) { drop = rollItem(Math.min(7, 2 + Math.floor(k / 3)), 'wac'[k % 3], Math.random, 1); G.inv.push(drop); } }
   persist(); resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
   const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `투기장 ${k}단 승리` : '상대 팀이 더 강했어요. 편성을 바꿔 다시 도전하세요'), h('div', { class: 'rw' }, win ? `오드 ◆ +${fmt(rw)}` : '보상 없음'));
-  if (drop) box.append(h('div', { class: 'hint' }, `획득: ${itemName(drop)} (${itemDesc(drop)})`));
+  if (drop) box.append(dropLine([drop]));
   box.append(h('div', { class: 'btns' }, h('button', { class: 'btn ghost', onclick: () => { battleRun = null; tab = 'map'; enterHub(); } }, '지도'), win ? h('button', { class: 'btn gold', onclick: () => startArena() }, '다음 상대') : h('button', { class: 'btn', onclick: () => startArena() }, '재도전')));
   resultEl.append(box);
 }
@@ -321,7 +331,7 @@ function finishDeep(b, br_) {
   else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.1 * Math.min(1, b.kills / 6)); G.odd += rw; }
   persist(); resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
   const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `심연 ${f}층 돌파 (최고 ${G.deep || 0}층)` : '장비와 레벨을 올리고 다시 도전하세요'), h('div', { class: 'rw' }, `오드 ◆ +${fmt(rw)}`));
-  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
+  if (drops.length) box.append(dropLine(drops));
   box.append(h('div', { class: 'btns' }, h('button', { class: 'btn ghost', onclick: () => { battleRun = null; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => startDeep(f) }, '다시'), win ? h('button', { class: 'btn gold', onclick: () => startDeep(f + 1) }, '다음 층') : h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화')));
   resultEl.append(box);
 }
@@ -361,7 +371,7 @@ function finish(b) {
   btns.append(h('button', { class: 'btn ghost', onclick: () => { clearTimeout(br_.auto); battleRun = null; selRegion = br_.r; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => { clearTimeout(br_.auto); startStage(br_.r, br_.s); } }, '다시'));
   if (nxt) btns.append(h('button', { class: 'btn gold', onclick: () => { clearTimeout(br_.auto); startStage(nxt[0], nxt[1]); } }, '다음'));
   if (!win) btns.append(h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화'));
-  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => i.slot === 'p' ? i.ko : `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
+  if (drops.length) box.append(dropLine(drops));
   box.append(btns); resultEl.append(box);
 }
 let last = 0;
