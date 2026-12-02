@@ -272,6 +272,7 @@ export class Battle {
     if (magic && t.tr && t.tr.includes('magnull') && !o.pure) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '무효', c: '#aab', ox: 0 }); return 0; }
     let dmg = o.pure ? raw : raw * Math.max(1 - DEF_CAP, 100 / (100 + df * 3));
     let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < (src.crit || 0.08)) { dmg *= 1.5; crit = true; }
+    if (!o.dot && !o.pure) dmg *= 0.92 + this.rand() * 0.16;   // 피해 편차 ±8% (추정)
     dmg = Math.max(1, Math.round(dmg));
     const sh0 = t.shield; if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
     if (src && src.pas && src.pas.vamp && !o.dot && dmg > 0 && !src.dead) this.heal(src, dmg * src.pas.vamp); t.hp -= dmg; t.flash = 0.12; if (src && src.team !== t.team) t.lastBy = src; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
