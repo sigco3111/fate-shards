@@ -1,4 +1,4 @@
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY, derive, REQS } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY, derive, REQS, skillsFor } from './data.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
@@ -94,15 +94,15 @@ function renderForm() {
     formLoop = requestAnimationFrame(loop); }; formLoop = requestAnimationFrame(loop);
 }
 function macroPanel(id) {
-  const c = CLS[id], m = macroOf(id); const sel = (opts, val, fn) => { const s = h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => h('option', { value: v, ...(String(v) === String(val) ? { selected: '' } : {}) }, n))); return s; };
+  const c = CLS[id], m = macroOf(id), sk = skillsFor(c, G.owned); const sel = (opts, val, fn) => { const s = h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => h('option', { value: v, ...(String(v) === String(val) ? { selected: '' } : {}) }, n))); return s; };
   const placed = G.form.find(f => f.id === id);
   return h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 배틀 매크로`), placed ? h('button', { class: 'btn ghost sm', onclick: () => { G.form = G.form.filter(f => f.id !== id); renderHub(); } }, '배치 해제') : null),
-    h('div', { class: 'hint' }, `스킬 "${c.sk.n}": ${c.sk.d} (쿨 ${c.sk.cd}초)`),
+    sk.map((s, i) => h('div', { class: 'hint' }, `스킬 ${i + 1} "${s.n}"${s.inh ? ' (계승: ' + s.inh + ')' : ''}: ${s.d} (쿨 ${s.cd}초)`)),
     h('div', { class: 'mrow' }, h('label', {}, '자세'), sel([['attack', '공격적'], ['kite', '거리 유지'], ['hold', '제자리 방어']], m.stance, v => { m.stance = v; persist(); })),
     h('div', { class: 'mrow' }, h('label', {}, '스킬'), sel([['auto', '자동 사용'], ['manual', '수동 (버튼)'], ['hold', '아껴두기']], m.skill, v => { m.skill = v; persist(); })),
     h('div', { class: 'hint' }, '매크로 5칸: 위에서부터 조건에 맞는 대상이 있으면 행동을 해요. 조건 패널은 부대 탭 "주점"에서 사요.'),
     [0, 1, 2, 3, 4].map(i => { const sl = m.slots[i]; const ow = condOwned(); const opts = [['', '(비어 있음)'], ...COND_LIST.filter(c => ow[c[0]] || (sl && sl.c === c[0])).map(c => [c[0], `[${c[2]}] ${c[1]}`])];
-      return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS, sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
+      return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS.map(([v, n]) => /^skill/.test(v) ? [v, n + (sk[(+v.slice(5) || 1) - 1] ? ': ' + sk[(+v.slice(5) || 1) - 1].n : ' (없음)')] : [v, n]), sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
 }
 // 부대(영입/강화)
 function renderUnits() {
@@ -145,7 +145,7 @@ function setStance(st) { if (!battleRun) return; for (const u of battleRun.b.all
 function updSpeed() { br.guides = G.guides !== false; $('#gd', bscr).classList.toggle('on', G.guides !== false); for (const b of bscr.querySelectorAll('[data-sp]')) b.classList.toggle('on', +b.dataset.sp === G.speed); $('#rep', bscr).classList.toggle('on', G.repeat); }
 function startStage(r, s) {
   if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
-  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null));
+  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null, skillsFor(CLS[f.id], G.owned)));
   const b = new Battle(allies, info, { seed: Date.now() & 0xffff });
   battleRun = { b, r, s, rewarded: false, startedAt: performance.now() }; show('battle'); resultEl.classList.add('hidden'); br.resize(); br.setTheme(REGIONS[r].th, r * 8 + s + 1); updSpeed();
   hudT.textContent = `지역 ${r + 1}-${s + 1} · ${REGIONS[r].ko}`; buildCards(b); stats.battles++;

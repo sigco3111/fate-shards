@@ -24,7 +24,7 @@ export function makeUnit(def, team, x, y, lv, extra = {}) {
   };
   u.hp = u.maxhp; return u;
 }
-export function allyFromRoster(cls, lv, x, y, macro) { return makeUnit({ ...cls, sprite: cls.id }, 'a', x, y, lv, { macro }); }
+export function allyFromRoster(cls, lv, x, y, macro, skills) { const u = makeUnit({ ...cls, sprite: cls.id }, 'a', x, y, lv, { macro }); const l = skills || [cls.sk, cls.sk2]; u.skl = l.filter(Boolean).map((s, i) => ({ s, cd: s.cd * 0.4 })); u.sk = u.skl[0].s; u.cdS = u.skl[0].cd; u.skl[0].cd = 0; return u; }
 export function enemyUnit(kind, p, x, y, boss = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
@@ -105,7 +105,7 @@ export class Battle {
     for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
     for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
     if (u.taunt) { u.taunt.t -= dt; if (u.taunt.t <= 0) u.taunt = null; }
-    u.cdA -= dt * u.speed; u.cdS -= dt * u.speed; if (u.retreat > 0) u.retreat -= dt;
+    u.cdA -= dt * u.speed; u.cdS -= dt * u.speed; if (u.skl) for (let i = 1; i < u.skl.length; i++) u.skl[i].cd -= dt * u.speed; if (u.retreat > 0) u.retreat -= dt;
     if (u.stun > 0) { u.stun -= dt; if (u.state === 'atk') { u.state = 'idle'; u.pend = null; } u.state = u.state === 'hit' ? 'hit' : 'idle'; return; }
     if (u.state === 'hit') { if (u.st > 0.28) { u.state = 'idle'; u.st = 0; } else return; }
     if (u.state === 'atk') {
@@ -153,6 +153,12 @@ export class Battle {
     }
     return best;
   }
+  // i번째 스킬 시전 시도 (0번은 u.sk/u.cdS 사용)
+  castIdx(u, foes, i) {
+    if (!u.skl || !u.skl[i]) return false; if (i === 0) return u.cdS <= 0 && this.trySkill(u, foes);
+    const e = u.skl[i]; if (e.cd > 0) return false;
+    const s0 = u.sk, c0 = u.cdS; u.sk = e.s; u.cdS = 0; const r = this.trySkill(u, foes); if (r) e.cd = u.cdS; u.sk = s0; u.cdS = c0; return r;
+  }
   think(u) {
     const foes = this.foes(u); if (!foes.length) { if (u.team === 'a' && u.hx !== undefined && (u.x !== u.hx || u.y !== u.hy) && !u.summon) this.stepToward(u, { x: u.hx, y: u.hy }); return; }
     const m = u.macro;
@@ -168,9 +174,10 @@ export class Battle {
         const isEnemy = t.team !== u.team;
         if (slot.a === 'attack') { if (!isEnemy) continue; u.slotTgt = t; break; }
         if (slot.a === 'skill') {
-          if (!u.sk || u.cdS > 0 || m.skill === 'hold') continue;
-          u.slotTgt = t; if (this.trySkill(u, foes)) { slot.used = true; return; } u.slotTgt = null; continue;
+          if (!u.sk || m.skill === 'hold') continue;
+          u.slotTgt = t; if (this.castIdx(u, foes, 0)) { slot.used = true; return; } u.slotTgt = null; continue;
         }
+        if (/^skill[234]$/.test(slot.a)) { if (m.skill === 'hold') continue; u.slotTgt = t; if (this.castIdx(u, foes, +slot.a.slice(5) - 1)) { slot.used = true; return; } u.slotTgt = null; continue; }
         if (slot.a === 'retreat') { retreat = true; slot.used = true; break; }
         if (slot.a === 'hold') { hold = true; slot.used = true; if (isEnemy) u.slotTgt = t; break; }
       }

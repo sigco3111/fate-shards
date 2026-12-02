@@ -47,11 +47,11 @@ export const COND_LIST = [
 ];
 export const COND = Object.fromEntries(COND_LIST.map(c => [c[0], { id: c[0], ko: c[1], grp: c[2], price: c[3], fn: c[4] }]));
 export const OWNED_DEFAULT = () => Object.fromEntries(COND_LIST.filter(c => c[3] === 0).map(c => [c[0], 1]));
-export const ACTS = [['attack', '공격'], ['skill', '스킬'], ['retreat', '후퇴'], ['hold', '제자리 대기']];
+export const ACTS = [['attack', '공격'], ['skill', '스킬 1'], ['skill2', '스킬 2'], ['skill3', '스킬 3'], ['skill4', '스킬 4'], ['retreat', '후퇴'], ['hold', '제자리 대기']];
 export const defaultSlots = def => {
   const r = def && def.role;
-  if (r === '치유' || r === '지원') return [{ c: 'a_any', a: 'skill' }, { c: 'e_default', a: 'attack' }, null, null, null];
-  return [{ c: 'e_default', a: 'skill' }, { c: 'e_default', a: 'attack' }, null, null, null];
+  if (r === '치유' || r === '지원') return [{ c: 'a_any', a: 'skill' }, { c: 'a_any', a: 'skill2' }, { c: 'e_default', a: 'attack' }, null, null];
+  return [{ c: 'e_default', a: 'skill' }, { c: 'e_default', a: 'skill2' }, { c: 'e_default', a: 'attack' }, null, null];
 };
 // 슬롯 이전 호환: 구버전 규칙 -> 슬롯 (tgt는 폴백으로 유지)
 export function ensureSlots(m, def) { if (!Array.isArray(m.slots)) m.slots = defaultSlots(def); while (m.slots.length < 5) m.slots.push(null); return m; }

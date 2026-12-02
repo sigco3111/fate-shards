@@ -154,3 +154,39 @@ const U = {
   '로얄가드': { '솔져': 200, '워리어': 150, '나이트': 150, '템플나이트': 150, '나이트메어': 156, '팔라딘': 150, '섀도나이트': 100, '홀리나이트': 100, '클레릭': 95, '네크로맨서': 60, '소서러': 85, '알케미스트': 35, '힐러': 90, '아처': 8, '시프': 8 },
 };
 export const REQS = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, Object.entries(v).map(([n, l]) => [n, Math.max(1, Math.ceil(l * REQ_SCALE))])]));
+// 직업당 두 번째 스킬 + 스킬 계승 (전직 조건에 포함된 하위 직업의 대표 스킬을 레벨 높은 순으로 최대 2개 물려받음)
+const SK2 = {
+ '솔져': { n:'어퍼컷', k:'stunaoe', m:1.4, r:1.0, stun:1.0, cd:9, fx:'pfx:melee-uppercut', d:'범위 140% 피해, 1초 기절' },
+ '아처': { n:'관통 사격', k:'dmg', m:2.0, r:1.0, cd:7, fx:'pfx:impacts-bullet-impact', d:'범위 200% 피해' },
+ '스카우트': { n:'다리 노리기', k:'stunaoe', m:1.2, r:0.5, stun:1.2, cd:9, fx:'pfx:impacts-hit-spark', d:'120% 피해, 1.2초 기절' },
+ '시프': { n:'독 단검', k:'poison', m:0.5, r:0.5, ticks:5, cd:8, fx:'pfx:nature-poison-cloud', d:'대상 중독(5초간 틱 50%)' },
+ '힐러': { n:'신속의 가호', k:'buff', stat:'aspd', v:0.25, dur:6, cd:14, fx:'pfx:holy-blessing', d:'아군 전체 공격 속도 +25% (6초)' },
+ '워리어': { n:'전투 함성', k:'buff', stat:'atk', v:0.25, dur:6, cd:13, fx:'pfx:status-rage', d:'아군 전체 공격력 +25% (6초)' },
+ '스나이퍼': { n:'급소 노리기', k:'exec', m:2.5, bonus:4.5, thr:0.3, cd:9, fx:'pfx:impacts-impact-frame', d:'체력 30% 이하 적에게 450% 피해' },
+ '소서러': { n:'화염구', k:'dmg', m:2.6, r:0.8, cd:8, fx:'pfx:explosions-small-explosion', d:'범위 260% 피해' },
+ '나이트': { n:'방패 밀치기', k:'stunaoe', m:1.2, r:1.2, stun:1.2, cd:9, fx:'pfx:impacts-blunt-hit', d:'범위 120% 피해, 1.2초 기절' },
+ '닌자': { n:'그림자 베기', k:'dash', m:2.4, cd:7, fx:'pfx:arcane-blink-in', d:'적 뒤로 이동해 240% 피해' },
+ '알케미스트': { n:'회복약', k:'healall', m:0.12, cd:10, fx:'pfx:holy-heal-aoe', d:'아군 전체 체력 12% 회복' },
+ '템플나이트': { n:'신성 방벽', k:'shield', all:true, m:0.12, dur:6, cd:13, fx:'pfx:holy-divine-shield', d:'아군 전체 보호막(12%)' },
+ '캐노니어': { n:'연발 포격', k:'multi', m:1.4, hits:3, cd:10, fx:'pfx:explosions-small-explosion', d:'적 3명 포격(각 140%)' },
+ '네크로맨서': { n:'생명 흡수', k:'drain', m:2.0, cd:8, fx:'pfx:melee-scythe-reap', d:'200% 피해, 피해량만큼 회복' },
+ '나이트메어': { n:'악몽의 일격', k:'stunaoe', m:1.8, r:1.3, stun:1.0, cd:10, fx:'pfx:melee-spin-slash', d:'범위 180% 피해, 1초 기절' },
+ '어새신': { n:'암습', k:'dash', m:2.8, cd:9, fx:'pfx:arcane-blink-out', d:'적 뒤로 이동해 280% 피해' },
+ '클레릭': { n:'응급 치료', k:'heal', m:0.6, cd:7, fx:'pfx:holy-heal', d:'가장 다친 아군 체력 60% 회복' },
+ '팔라딘': { n:'정의의 심판', k:'dmg', m:2.2, r:1.3, cd:9, fx:'pfx:holy-holy-pillar', d:'범위 220% 피해' },
+ '마이스터': { n:'지뢰 폭발', k:'dmg', m:2.4, r:1.6, cd:10, fx:'pfx:explosions-small-explosion', d:'넓은 범위 240% 피해' },
+ '서머너': { n:'정령 폭주', k:'buff', stat:'atk', v:0.3, dur:8, cd:14, fx:'pfx:arcane-portal', d:'아군 전체 공격력 +30% (8초)' },
+ '홀리나이트': { n:'신성한 방어', k:'shield', self:true, m:0.4, dur:6, cd:10, fx:'pfx:holy-divine-shield', d:'자신에게 최대 체력 40% 보호막' },
+ '섀도나이트': { n:'그림자 습격', k:'dash', m:2.2, cd:8, fx:'pfx:arcane-blink-in', d:'적 뒤로 이동해 220% 피해' },
+ '프리스트': { n:'대치유', k:'healall', m:0.25, cd:18, fx:'pfx:holy-heal-aoe', d:'아군 전체 체력 25% 회복' },
+ '로얄가드': { n:'반격 태세', k:'taunt', r:3, dur:5, shield:0.3, cd:14, fx:'pfx:status-rage', d:'주변 적 5초 도발, 보호막 30%' },
+ '위자드': { n:'번개 폭풍', k:'dmg', m:2.2, r:1.6, cd:8, fx:'pfx:lightning-zap-hit', d:'범위 220% 피해' },
+};
+for (const c of CLASSES) c.sk2 = SK2[c.ko];
+// 계승 스킬 목록 (own: 클래스, owned: {id:레벨})
+export function skillsFor(c, owned) {
+  const list = [c.sk, c.sk2]; const rq = REQS[c.ko] || [];
+  const inh = rq.map(([n]) => CLASSES.find(x => x.ko === n)).filter(x => x && owned && owned[x.id]).sort((a, b) => owned[b.id] - owned[a.id]).slice(0, 2);
+  for (const x of inh) list.push({ ...x.sk, inh: x.ko });
+  return list;
+}
