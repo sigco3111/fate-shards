@@ -3,7 +3,7 @@ import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_L
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS, SEEN } from './battle.js';
-import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
+import { Renderer, loadAssets, Assets, drawSprite, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
 import { autoFormation, autoMacro, autoEquip } from './auto.js';
 function autoEquipForm(ids) {
@@ -50,7 +50,7 @@ function buildTitle() {
     h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0). 전투 배경과 월드맵은 이미지 생성 도구로 제작'));
   app.append(el);
   const ctx = hero.getContext('2d'); const ids = ['lm-hk', 'lm-ew', 'lm-hu2', 'lm-wz', 'lm-fw', 'lm-mh3'];
-  (function loop(t) { if (!el.classList.contains('hidden')) { ctx.clearRect(0, 0, 840, 400); ids.forEach((id, i) => { const m = Assets.meta[id]; if (m) { const x = 100 + i * 130, y = 330 - (i % 2) * 20; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 40, 12, 0, 0, 7); ctx.fill(); import('./render.js').then(R => R.drawSprite(ctx, id, 'idle', t / 1000 + i * 0.2, x, y, { h: 170, face: i < 3 ? 1 : -1 })); } }); } requestAnimationFrame(loop); })(0);
+  (function loop(t) { if (!el.classList.contains('hidden')) { ctx.clearRect(0, 0, 840, 400); ids.forEach((id, i) => { const m = Assets.meta[id]; if (m) { const x = 100 + i * 130, y = 330 - (i % 2) * 20; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 6, 40, 12, 0, 0, 7); ctx.fill(); drawSprite(ctx, id, 'idle', t / 1000 + i * 0.2, x, y, { h: 170, face: i < 3 ? 1 : -1 }); } }); } requestAnimationFrame(loop); })(0);
 }
 function buildTitle2() { $('#title')?.remove(); buildTitle(); show('title'); }
 
