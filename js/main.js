@@ -104,11 +104,17 @@ function worldMap(nr, ns) {
   const r = selRegion;
   if (r >= 0 && r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0)) {
     const box = h('div', { class: 'region' }); box.append(h('div', { class: 'rh' }, h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${REGIONS[r].ko}`)));
+    box.append(poolRow(REGIONS[r]));
     const g = h('div', { class: 'stages' });
     for (let s2 = 0; s2 < 8; s2++) { const ok = G.clear[r + '-' + s2], isCur = r === nr && s2 === ns, lock = !SV.isUnlocked(G, r, s2);
       g.append(h('div', { class: 'st' + (ok ? ' done' : '') + (s2 === 7 ? ' boss' : '') + (lock ? ' lock' : '') + (isCur ? ' cur' : ''), onclick: () => startStage(r, s2) }, `${r + 1}-${s2 + 1}`, h('small', {}, s2 === 7 ? '보스' : ok ? '클리어' : '전투'))); }
     box.append(g); content.append(box);
   } else content.append(h('div', { class: 'hint', style: 'text-align:center;margin:6px 0' }, '거점을 눌러 지역을 선택하세요. 지도는 드래그해서 움직여요.'));
+}
+// 지역 등장 적 미리보기 줄(목록/월드맵 공용). 발견한 적만 스프라이트, 미발견은 '?'
+function poolRow(reg) {
+  const pk = [...new Set(reg.pool)], bk = reg.boss[0], seen = G.seen || [];
+  return h('div', { class: 'pool' }, h('small', {}, '등장 적 '), pk.map(k => { const t = ENEMY[k], kn = seen.includes(k); return h('span', { class: 'pe', title: kn ? t.ko : '???' }, kn ? spriteThumb('e-' + (t.spr || k), 26) : h('span', { class: 'pq' }, '?')); }), h('small', {}, ' 보스 '), seen.includes(bk) ? h('span', { class: 'pe boss', title: ENEMY[bk].ko }, spriteThumb('e-' + (ENEMY[bk].spr || bk), 26)) : h('span', { class: 'pe boss' }, h('span', { class: 'pq' }, '?')));
 }
 // 모험 지도
 function renderMap() {
@@ -121,8 +127,7 @@ function renderMap() {
     const box = h('div', { class: 'region' + (unlocked ? '' : ' locked') });
     box.append(h('div', { class: 'rh', onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; renderHub(); } } }, h('div', { class: 'rt', style: `background-image:url(assets/bg/r${String(r).padStart(2, '0')}.jpg)` }), h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${reg.ko}`), h('div', { class: 'pr' }, unlocked ? `${done}/8` : '🔒')));
     if (selRegion === r && unlocked) {
-      { const pk = [...new Set(reg.pool)], bk = reg.boss[0], seen = G.seen || [];
-        box.append(h('div', { class: 'pool' }, h('small', {}, '등장 적 '), pk.map(k => { const t = ENEMY[k], kn = seen.includes(k); return h('span', { class: 'pe', title: kn ? t.ko : '???' }, kn ? spriteThumb('e-' + (t.spr || k), 26) : h('span', { class: 'pq' }, '?')); }), h('small', {}, ' 보스 '), seen.includes(bk) ? h('span', { class: 'pe boss', title: ENEMY[bk].ko }, spriteThumb('e-' + (ENEMY[bk].spr || bk), 26)) : h('span', { class: 'pe boss' }, h('span', { class: 'pq' }, '?')))); }
+      box.append(poolRow(reg));
       const g = h('div', { class: 'stages' });
       for (let s = 0; s < 8; s++) { const ok = G.clear[r + '-' + s], isCur = r === nr && s === ns, lock = !SV.isUnlocked(G, r, s);
         g.append(h('div', { class: 'st' + (ok ? ' done' : '') + (s === 7 ? ' boss' : '') + (lock ? ' lock' : '') + (isCur ? ' cur' : ''), onclick: () => startStage(r, s) }, `${r + 1}-${s + 1}`, h('small', {}, s === 7 ? '보스' : ok ? '클리어' : '전투'))); }
