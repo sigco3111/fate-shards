@@ -136,11 +136,11 @@ function renderMap() {
     content.append(box);
   });
   { const open = !!G.clear['6-7'] || params.get('all'), nf = (G.deep || 0) + 1;
-    const dp = h('div', { class: 'panel' }, h('b', {}, '심연 탑'), h('div', { class: 'hint' }, open ? `끝없이 이어지는 층. 5층마다 보스와 장비 보상이 나와요. 최고 기록 ${G.deep || 0}층.` : '지역 7 보스를 쓰러뜨리면 열려요.'));
+    const dp = h('div', { class: 'panel mode' }, h('div', { class: 'rt', style: 'background-image:url(assets/bg/r13.jpg)' }), h('b', {}, '심연 탑'), h('div', { class: 'hint' }, open ? `끝없이 이어지는 층. 5층마다 보스와 장비 보상이 나와요. 최고 기록 ${G.deep || 0}층.` : '지역 7 보스를 쓰러뜨리면 열려요.'));
     if (open) dp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${nf}층 도전`), h('button', { class: 'btn gold sm', onclick: () => startDeep(nf) }, '입장')));
     content.append(dp); }
   { const open = !!G.clear['2-7'] || params.get('all'), nk = (G.arena || 0) + 1;
-    const ap = h('div', { class: 'panel' }, h('b', {}, '투기장'), h('div', { class: 'hint' }, open ? `다른 직업 팀과 겨뤄요. 이길수록 상대가 늘고 강해져요. 3단마다 장비 보상. 현재 ${G.arena || 0}단 통과.` : '지역 3 보스를 쓰러뜨리면 열려요.'));
+    const ap = h('div', { class: 'panel mode' }, h('div', { class: 'rt', style: 'background-image:url(assets/bg/r05.jpg)' }), h('b', {}, '투기장'), h('div', { class: 'hint' }, open ? `다른 직업 팀과 겨뤄요. 이길수록 상대가 늘고 강해져요. 3단마다 장비 보상. 현재 ${G.arena || 0}단 통과.` : '지역 3 보스를 쓰러뜨리면 열려요.'));
     if (open) ap.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${nk}단 도전`), h('button', { class: 'btn gold sm', onclick: () => startArena() }, '입장')));
     content.append(ap); }
   { G.ach = G.ach || {}; const own = Object.keys(G.owned).length, maxLv = Math.max(0, ...Object.values(G.owned)), wins = (G.stats && G.stats.wins) || 0;
