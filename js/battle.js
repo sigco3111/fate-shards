@@ -308,7 +308,7 @@ export class Battle {
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
-    if (t.boss && t.team === 'e') this.pfx('impacts-impact-frame', t.x, t.y, 0.9, null);
+    if (t.boss && t.team === 'e') this.pfx('holy-sunburst', t.x, t.y, 1.2, null);
     this.sfx.push('die'); t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
     if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
     if (t.team === 'e') this.kills++;

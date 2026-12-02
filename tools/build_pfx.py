@@ -2,7 +2,7 @@
 import json,os,math
 from PIL import Image
 SRC='/downloads/pfx/pixelfx/sheets'; OUT='assets/pfx'
-IDS=['impacts/hit-spark','impacts/blunt-hit','impacts/crit-hit','impacts/bullet-impact','impacts/parry','impacts/impact-frame',
+IDS=['impacts/hit-spark','impacts/blunt-hit','impacts/crit-hit','impacts/bullet-impact','impacts/parry',
 'melee/sword-slash','melee/double-slash','melee/spin-slash','melee/thrust','melee/claw-swipe','melee/heavy-cleave','melee/dagger-flurry','melee/spear-sweep','melee/uppercut','melee/scythe-reap','melee/hammer-smash',
 'holy/heal','holy/heal-aoe','holy/divine-shield','holy/blessing','holy/sunburst','holy/holy-pillar','status/rage',
 'fire/fire-tornado','explosions/small-explosion','nature/poison-cloud','arcane/magic-circle-cast','arcane/portal','arcane/blink-out','arcane/blink-in','lightning/zap-hit']
