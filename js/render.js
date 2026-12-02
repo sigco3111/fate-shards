@@ -127,21 +127,35 @@ export class Renderer {
     if (p.kind === 'arrow') { const ang = Math.atan2(by - ay, bx - ax); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-9, -1, 14, 2); ctx.fillStyle = '#ccc'; ctx.fillRect(4, -2, 4, 4); ctx.restore(); return; }
     ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, p.kind === 'cannon' ? 5 : 4, 0, 7); ctx.fill(); ctx.restore();
   }
-  // 적 추적 가이드: 아군 -> 현재 타겟으로 이어지는 포물선 점선 + 타겟 링 (원작 느낌의 타겟 표시)
+  // 적 추적 가이드: 아군 -> 현재 타겟 포물선 광선 (가산 합성, 꼬리는 투명 -> 타겟 쪽으로 밝아짐, 흐르는 빛 입자)
   drawGuides(S, tt) {
-    if (this.guides === false) return; const ctx = this.ctx;
+    if (this.guides === false) return; const ctx = this.ctx; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const N = 14;
     for (const u of S.units) {
       const e = u.target; if (u.team !== 'a' || u.dead || u.state === 'dead' || !e || e.dead || e.state === 'dead') continue;
       const [ax, ay0] = iso(u.fx + .5, u.fy + .5), [bx, by0] = iso(e.fx + .5, e.fy + .5); const ay = ay0 - 26, by = by0 - 22;
       const d = Math.hypot(bx - ax, by - ay); if (d < 18) continue; const h = Math.min(70, 14 + d * 0.32);
       const pt = k => [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * h];
-      ctx.save(); ctx.lineWidth = 2; ctx.lineCap = 'butt'; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -tt * 24;
-      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = pt(i / 20); i ? ctx.lineTo(x, y + 1) : ctx.moveTo(x, y + 1); } ctx.stroke();
-      ctx.strokeStyle = 'rgba(235,242,255,.9)'; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = pt(i / 20); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-      ctx.setLineDash([]); const [px, py] = pt(0.96), [qx, qy] = pt(1), an = Math.atan2(qy - py, qx - px);
-      ctx.translate(qx, qy); ctx.rotate(an); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-8, -4); ctx.lineTo(-8, 4); ctx.fill(); ctx.restore();
-      const [rx, ry] = iso(e.fx + .5, e.fy + .5); ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = tt * 12; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17, 7, 0, 0, 7); ctx.stroke(); ctx.restore();
+      const P = []; for (let i = 0; i <= N; i++) P.push(pt(i / N));
+      // 글로우(넓고 약함) + 코어(가늘고 밝음): 구간별 알파로 그라데이션
+      for (let i = 0; i < N; i++) {
+        const k = (i + 1) / N, al = 0.05 + 0.5 * k * k;
+        ctx.strokeStyle = `rgba(110,190,255,${al * 0.55})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
+        ctx.strokeStyle = `rgba(215,240,255,${0.12 + 0.8 * k})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
+      }
+      // 흐르는 빛 입자 2개
+      for (let j = 0; j < 2; j++) {
+        const k = ((tt * 0.9 + j * 0.5 + (u.uid % 7) * 0.13) % 1), [x, y] = pt(k), g = ctx.createRadialGradient(x, y, 0, x, y, 7);
+        g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(150,215,255,.5)'); g.addColorStop(1, 'rgba(100,180,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+      }
+      // 타겟 락온 링(숨쉬듯 맥동) + 도착 광점
+      const [rx, ry] = iso(e.fx + .5, e.fy + .5), pu = 1 + 0.08 * Math.sin(tt * 6);
+      ctx.strokeStyle = 'rgba(170,220,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17 * pu, 7 * pu, 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17 * pu, 7 * pu, 0, 0, 7); ctx.stroke();
+      const g2 = ctx.createRadialGradient(P[N][0], P[N][1], 0, P[N][0], P[N][1], 9); g2.addColorStop(0, 'rgba(255,255,255,.9)'); g2.addColorStop(1, 'rgba(120,190,255,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(P[N][0], P[N][1], 9, 0, 7); ctx.fill();
     }
+    ctx.restore();
   }
   frame(S, tt, o = {}) {
     const ctx = this.ctx; ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
