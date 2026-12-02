@@ -34,7 +34,7 @@ export function autoMacro(cls, owned, skills, old) { return { ...(old || { tgt: 
 
 // ───── 자동 편성
 const isTank = c => c.role === '전열', isSup = c => c.role === '치유' || c.role === '지원';
-function stat(c, lv) { const s = derive({ ...c, id: c.id }, lvMult(lv), lv, false); const dps = (s.isMag ? s.mag : s.atk) / c.aspd * (1 + s.crit * 0.5); const ehp = c.hp * lvMult(lv) * (1 + s.def * 0.03); return { dps, ehp }; }
+function stat(c, lv) { const s = derive({ ...c, id: c.id }, lvMult(lv, c.g), lv, false); const dps = (s.isMag ? s.mag : s.atk) / c.aspd * (1 + s.crit * 0.5); const ehp = c.hp * lvMult(lv) * (1 + s.def * 0.03); return { dps, ehp }; }
 export function autoFormation(owned, cap, maxUnits = MAX_UNITS) {
   const have = CLASSES.filter(c => owned[c.id]);
   if (!have.length) return [];

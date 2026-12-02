@@ -1,6 +1,6 @@
 import './cfg.mjs';
 import { Battle, buildWaves, allyFromRoster } from '../js/battle.js';
-import { CLASSES, lvCost, stageReward, capacity, ratioOf, MAX_LV, REQS } from '../js/data.js';
+import { startLv, CLASSES, lvCost, stageReward, capacity, ratioOf, MAX_LV, REQS } from '../js/data.js';
 const byKo = n => CLASSES.find(c => c.ko === n);
 const owned = { 'lm-mw3': 1, 'lm-hu2': 1, 'lm-wz': 1, 'lm-fw': 1 }; let odd = 200; const clear = new Set();
 const order = ['lm-fw','lm-mw3','lm-hu2','lm-wz','lm-hk','lm-ew','lm-hu','lm-mw','lm-ew2','lm-mh2','ng-boy','lm-hk2','lm-mh3','lm-mw2','uf-knight','lm-kg','uf-gunner','vx-mage','lm-mh','ng-girl','uf-spearman','lm-ew3','vx-dk','vx-mf','uf-archer'];
@@ -15,7 +15,7 @@ function spend() {
   for (;;) {
     const next = order.find(i => !owned[i]); const c = next && CLASSES.find(c => c.id === next);
     const ids = party(); const low = ids.sort((a, b) => owned[a] - owned[b])[0]; const lc = lvCost(owned[low]);
-    if (c) { const d = deficits(c); if (!d.length) { if (c.cost <= odd) { odd -= c.cost; owned[next] = 1; continue; } }
+    if (c) { const d = deficits(c); if (!d.length) { if (c.cost <= odd) { odd -= c.cost; owned[next] = startLv(c); continue; } }
       else if (ids.length >= 4) { const [pc] = d[0]; const cost = lvCost(owned[pc.id] || 1); if (owned[pc.id] && cost <= odd) { odd -= cost; owned[pc.id]++; continue; } if (!owned[pc.id] && pc.cost <= odd) { odd -= pc.cost; owned[pc.id] = 1; continue; } } }
     if (lc <= odd && owned[low] < MAX_LV) { odd -= lc; owned[low]++; continue; }
     break;

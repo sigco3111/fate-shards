@@ -129,12 +129,13 @@ REGIONS.forEach((r, i) => { r.th.i = i; });
 export const STAGES_PER_REGION = 8;
 export const MAX_LV = 99;
 // 성장 공식
-export const lvMult = lv => 1 + 0.14 * (lv - 1);
+export const lvMult = (lv, g) => 1 + (g ?? 0.14) * (lv - 1); // g: 직업별 레벨 성장률(해금 조건에 쓰이는 하위 직업은 GROW_LOW)
+export const GROW_LOW = globalThis.GROWLOW ?? 0.10, START_RATIO = globalThis.STARTR ?? 0.7;
 export const lvCost = lv => Math.round(14 * Math.pow(lv, 1.4));
 export const power = (r, s) => r * STAGES_PER_REGION + s;
 export const ENEMY_HPX = globalThis.HPX ?? 1.15, ENEMY_ATX = globalThis.ATX ?? 1.10; // 12/3 07:15 사용자 요청: 전체 적 HP +15%, 공격력 +10%(현재 값 위에 곱)
-export const enemyMult = p => ENEMY_HPX * (1 + 0.06 * p + 0.00012 * p * p) * (1 + (globalThis.DIFF ?? 0.5) * Math.min(1, (p + 4) / 24) * Math.max(0, 1 - p / 90)) * (1 + (globalThis.HPL ?? 0) * Math.max(0, Math.min(8, p - 103)) / 8); // 초중반 난이도 보정(19:57)
-export const enemyAtkMult = p => enemyMult(p) / ENEMY_HPX * ENEMY_ATX * (1 + (globalThis.EA ?? 0.08) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.45) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
+export const enemyMult = p => ENEMY_HPX * (1 + 0.06 * p + 0.00012 * p * p) * (1 + (globalThis.DIFF ?? 0.1) * Math.min(1, (p + 4) / 24) * Math.max(0, 1 - p / 90)) * (1 + (globalThis.HPL ?? 0) * Math.max(0, Math.min(8, p - 103)) / 8); // 초중반 난이도 보정(19:57)
+export const enemyAtkMult = p => enemyMult(p) / ENEMY_HPX * ENEMY_ATX * (1 + (globalThis.EA ?? 0.15) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.2) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
 export const stageReward = (p, first, nW = 3) => { const K = globalThis.RWD ?? 1, w = Math.max(1, nW / 3), f = 1 - (0.03 + 0.25 * Math.min(1, p / 90)) * K; return Math.round((60 + 26 * p) * (first ? 2.2 - 0.1 * K : 1) * Math.pow(w, 1 - 0.2 * K) * f); }; // RWD=K: 오드 감소 강도(12/3 05:55 사용자 요청), 0=원래값
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
 // 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
@@ -174,6 +175,10 @@ const U = {
   '로얄가드': { '솔져': 200, '워리어': 150, '나이트': 150, '템플나이트': 150, '나이트메어': 156, '팔라딘': 150, '섀도나이트': 100, '홀리나이트': 100, '클레릭': 95, '네크로맨서': 60, '소서러': 85, '알케미스트': 35, '힐러': 90, '아처': 8, '시프': 8 },
 };
 export const REQS = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, Object.entries(v).map(([n, l]) => [n, Math.min(MAX_LV, Math.max(1, Math.ceil(l * REQ_SCALE)))])]));
+// 12/3 08:35 (사용자 요청, 수치는 설계값/추정): 해금 조건에 쓰이는 하위 직업은 레벨 성장 완화, 해금 직업은 조건 레벨의 70%로 시작
+const REQD = new Set(Object.values(REQS).flat().map(x => x[0]));
+CLASSES.forEach(c => { c.g = REQD.has(c.ko) ? GROW_LOW : 0.14; });
+export const startLv = c => { const rq = REQS[c.ko] || []; return rq.length ? Math.max(1, Math.round(START_RATIO * Math.max(...rq.map(x => x[1])))) : 1; };
 // 직업당 두 번째 스킬 + 스킬 계승 (전직 조건에 포함된 하위 직업의 대표 스킬을 레벨 높은 순으로 최대 2개 물려받음)
 const SK2 = {
  '솔져': { n:'어퍼컷', k:'stunaoe', m:1.4, r:1.0, stun:1.0, cd:9, fx:'pfx:melee-uppercut', d:'범위 140% 피해, 1초 기절' },

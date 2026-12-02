@@ -14,7 +14,7 @@ export const RULE_CONDS = [['none', '(없음)'], ['self30', '자신 HP 30% 이�
 export const RULE_ACTS = [['none', '(없음)'], ['retreat', '뒤로 물러남'], ['skillnow', '스킬 즉시 사용'], ['focuslow', '체력 낮은 적 집중'], ['focusboss', '보스 집중']];
 
 export function makeUnit(def, team, x, y, lv, extra = {}) {
-  const m = lvMult(lv); const ds = derive({ ...def, id: def.sprite }, m, lv, team === 'e' || !!extra.summon);
+  const m = lvMult(lv, def.g); const ds = derive({ ...def, id: def.sprite }, m, lv, team === 'e' || !!extra.summon);
   const u = {
     uid: UID++, team, sprite: def.sprite, ko: def.ko, role: def.role || '', x, y, tx: x, ty: y, fx: x, fy: y,
     maxhp: Math.round(def.hp * m), atk: ds.atk, mag: ds.mag, mdef: ds.mdef, isMag: ds.isMag, speed: ds.speed, crit: ds.crit, def: ds.def, aspd: def.aspd, rng: def.rng, mv: def.mv, proj: def.proj || null,
@@ -40,7 +40,7 @@ export function buildArena(rank, avgLv, seed) {
 export const SEEN = new Set();
 export function enemyUnit(kind, p, x, y, boss = 0, elite = 0) {
   const t = ENEMY[kind], em = enemyMult(p), ema = enemyAtkMult(p), b = boss || 1;
-  const hpm = boss ? 3.2 * b * (p < 40 ? (globalThis.BOSSE ?? 0.85) : 1) : (elite ? 1.7 : 1), atkm = boss ? 1.25 : (elite ? 1.2 : 1);
+  const hpm = boss ? 3.2 * b * (p < 40 ? (globalThis.BOSSE ?? 0.8) : 1) : (elite ? 1.7 : 1), atkm = boss ? 1.25 : (elite ? 1.2 : 1);
   const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * ema * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : (elite ? 1.2 : 1), boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6; if (p >= 80) { u.pas = { ign: (globalThis.LIGN ?? 0.15) * Math.max(0, Math.min(31, p - 80)) / 31, heal: 0, gath: 0, vamp: 0 }; } // 후반 적 방어 관통 램프(22:25, p80→p111에서 0→30%)
   u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * ema * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
 }

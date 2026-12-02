@@ -1,5 +1,5 @@
 import { initScrollbars } from './scrollbar.js'; initScrollbars();
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, LORE, REGION_LORE, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
+import { startLv, CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, LORE, REGION_LORE, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS, SEEN } from './battle.js';
@@ -257,10 +257,10 @@ function renderUnits(hire) {
   if (hire) list.sort((a, b) => reqOk(b) - reqOk(a));
   if (!hire && !list.length) grid.append(h('div', { class: 'hint' }, '아직 부대원이 없어요. 고용소에서 영입하세요.'));
   for (const c of list) {
-    const lv = G.owned[c.id]; const m = lvMult(lv || 1);
+    const lv = G.owned[c.id]; const m = lvMult(lv || 1, c.g);
     const card = h('div', { class: 'cc' + (lv ? '' : ' lock') }, spriteThumb(c.id, 64), h('div', { class: 'nm' }, c.ko + (lv ? ` Lv${lv}` : '')), h('div', { class: 'rl' }, c.role + ` · 사거리 ${c.rng > 2 ? Math.round(c.rng) : '근접'} · 용량 ${ratioOf(c)}`),
       h('div', { class: 'stat' }, (() => { const s = derive({ ...c, id: c.id }, m, lv || 1, false); return `HP ${fmt(c.hp * m)} · ${s.isMag ? '마공 ' + fmt(s.mag) : '공격 ' + fmt(s.atk)} · 방어 ${fmt(s.def)} · 마방 ${fmt(s.mdef)} · 속도 ${s.speed.toFixed(2)} · 치명 ${Math.round(s.crit * 100)}%`; })()), h('div', { class: 'sd' }, `${c.sk.n}: ${c.sk.d}`));
-    if (!lv) { const rq = REQS[c.ko] || [], okAll = rq.every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l); if (rq.length) card.append(h('div', { class: 'sd' }, '영입 조건: ' + rq.map(([n, l]) => { const ok = (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l; return `${n} Lv${l}${ok ? '✓' : ''}`; }).join(' · '))); card.classList.toggle('lock', true); if (okAll) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = 1; toast(`${c.ko} 영입!`); renderHub(); } }, `영입 ◆${fmt(c.cost)}`)); }
+    if (!lv) { const rq = REQS[c.ko] || [], okAll = rq.every(([n, l]) => (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l); if (rq.length) card.append(h('div', { class: 'sd' }, '영입 조건: ' + rq.map(([n, l]) => { const ok = (G.owned[(CLASSES.find(x => x.ko === n) || {}).id] || 0) >= l; return `${n} Lv${l}${ok ? '✓' : ''}`; }).join(' · '))); card.classList.toggle('lock', true); if (okAll) card.append(h('button', { class: 'btn gold sm', onclick: () => { if (G.odd < c.cost) return toast('오드가 부족해요'); G.odd -= c.cost; G.owned[c.id] = startLv(c); toast(`${c.ko} 영입! Lv${startLv(c)}부터`); renderHub(); } }, `영입 ◆${fmt(c.cost)}`)); }
     else if (lv < MAX_LV) { const cost = lvCost(lv); card.append(h('button', { class: 'btn sm', onclick: () => { if (G.odd < cost) return toast('오드가 부족해요'); G.odd -= cost; G.owned[c.id]++; renderHub(); } }, `강화 ◆${fmt(cost)}`)); }
     grid.append(card);
   }
