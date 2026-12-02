@@ -49,10 +49,10 @@ export function buildWaves(r, s) {
   const rnd = mulberry(r * 97 + s * 13 + 5);
   const waves = [], nW = Math.min(36, 3 + Math.floor(p * 0.2)) + (boss ? 2 : 0);
   for (let w = 0; w < nW; w++) {
-    const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(p >= 80 ? (globalThis.LCNT ?? 13) : 10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
+    const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(p >= 80 ? (globalThis.LCNT ?? 10) : 10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
     const list = [];
     const kindW = w > 0 && !last && !mid && p >= 4 ? (w % 6 === 3 ? 'elite' : (w % 6 === 1 && p >= 8 ? 'swarm' : '')) : '';
-    const n2 = kindW === 'elite' ? Math.max(2, Math.ceil(cnt / 2.5)) : kindW === 'swarm' ? Math.min(p >= 80 ? (globalThis.LCNT ?? 13) + 2 : 12, Math.ceil(cnt * 1.5)) : cnt;
+    const n2 = kindW === 'elite' ? Math.max(2, Math.ceil(cnt / 2.5)) : kindW === 'swarm' ? Math.min(p >= 80 ? (globalThis.LCNT ?? 10) + 2 : 12, Math.ceil(cnt * 1.5)) : cnt;
     for (let i = 0; i < n2; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0, elite: kindW === 'elite' ? 1 : 0 });
     if (boss && last) list.unshift({ kind: reg.boss[0], boss: reg.boss[1] });
     else if (mid || (w > 0 && w % 10 === 9)) list.unshift({ kind: reg.boss[0], boss: Math.max(0.6, reg.boss[1] * 0.55) });
@@ -318,7 +318,7 @@ export class Battle {
     if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
     if (t.team === 'e') this.kills++;
   }
-  heal(t, amt, by) { if (by && by.pas && by.pas.heal) amt *= 1 + by.pas.heal; if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.sfx.push('heal'); this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
+  heal(t, amt, by) { if (by && by.pas && by.pas.heal) amt *= 1 + by.pas.heal; if (t.team === 'a' && this.p >= 80) amt *= 1 - (globalThis.HEALCUT ?? 0) * Math.max(0, Math.min(31, this.p - 80)) / 31; /* 후반 힐 감소 실험(기본 0=꺼짐) */ if (t.dead) return; const a = Math.min(t.maxhp - t.hp, Math.round(amt)); if (a <= 0) return; t.hp += a; this.sfx.push('heal'); this.pop.push({ x: t.x, y: t.y, t: 0, txt: '+' + a, c: '#7dffa0', ox: 0 }); }
   addFx(n, x, y, s = 1, z = 15, src = null) {
     if (n.startsWith('pfx:')) { this.pfx(n.slice(4), x, y, s, src); return; }
     this.fx.push({ n, x, y, t: 0, s, z, dur: 1.2 });
