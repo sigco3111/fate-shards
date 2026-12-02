@@ -241,3 +241,6 @@
 
 ## 12/3 05:02 CREDITS 보강
 - 앱 아이콘(생성 이미지 크롭)과 창작 문구 출처를 CREDITS.md에 명시. 외부 신규 에셋 추가 없음 재확인(밤새 추가분은 생성 이미지/자체 코드/자체 문구뿐).
+
+## 12/3 05:50 실서비스 반영 확인
+- Pages(sigco3111.github.io/fate-shards)에서 data.js의 REGION_LORE, manifest.json(200), CREDITS.md의 아이콘 항목이 모두 최신으로 응답함(커밋 1305cae 기준).
