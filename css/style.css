@@ -211,3 +211,5 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 @media(max-width:340px){.top{gap:2px;padding-left:6px;padding-right:6px}.top .t{font-size:12px}.top .btn,.top button{padding:0 2px;font-size:11px;min-width:0}.top>div:last-child{font-size:11px}}
 #tut{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}#tut .box{width:80%;background:#10162c;border:3px solid #b9c8ee;box-shadow:0 0 0 3px #0a0f20;padding:16px;text-align:center;line-height:1.5}#tut h3{margin:0 0 8px}#tut .btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
 #title{background:linear-gradient(rgba(5,8,20,.15),rgba(5,8,20,.55)),#070a14 url(../assets/bg/title.jpg) center/cover no-repeat;image-rendering:auto}
+
+.content.hirebg{background:linear-gradient(rgba(5,8,20,.5),rgba(5,8,20,.82)),#070a14 url(../assets/bg/hire.jpg) center top/cover no-repeat}
