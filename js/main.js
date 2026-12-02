@@ -2,6 +2,7 @@ import { CLASSES, CLS, REGIONS, GRID, lvCost, lvMult, MAX_LV, stageReward, maxPa
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
+import { sfx, isMuted, setMuted } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const h = (tag, a = {}, ...kids) => { const e = document.createElement(tag); for (const k in a) { if (k === 'class') e.className = a[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), a[k]); else if (k === 'html') e.innerHTML = a[k]; else e.setAttribute(k, a[k]); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
@@ -36,7 +37,8 @@ function buildHub() {
   const tt = h('div', { class: 't' }, '운명의 파편');
   content = h('div', { class: 'content' });
   const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
-  hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, oddEl), content, tabs); app.append(hub);
+  const mb = h('button', { class: 'btn ghost sm', style: 'margin-left:auto;margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
+  hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, mb, oddEl), content, tabs); app.append(hub);
 }
 function renderHub() {
   oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
@@ -173,9 +175,9 @@ function loop(ts) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
   if (battleRun && !bscr.classList.contains('hidden')) {
     const b = battleRun.b; const sp = G.speed || 1; let rem = dt * sp; while (rem > 0) { const d = Math.min(1 / 30, rem); b.update(d); rem -= d; if (b.result) break; }
-    br.frame(b, ts / 1000); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`;
+    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`;
     if (b.announce) { banner.textContent = b.announce.txt; banner.classList.toggle('on', b.announce.t < 1.2); } else banner.classList.remove('on');
-    if (b.result && !battleRun.rewarded) finish(b);
+    if (b.result && !battleRun.rewarded) { sfx(b.result === 'win' && !battleRun.quit ? 'win' : 'lose'); finish(b); }
   }
   requestAnimationFrame(loop);
 }

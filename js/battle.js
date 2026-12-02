@@ -45,7 +45,7 @@ function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let 
 export class Battle {
   constructor(allies, stageInfo, opts = {}) {
     this.units = allies.slice(); this.fx = []; this.proj = []; this.pop = []; this.t = 0; this.wave = -1; this.waves = stageInfo.waves; this.p = stageInfo.p; this.boss = stageInfo.boss;
-    this.result = null; this.kills = 0; this.opts = opts; this.waveDelay = 0.6; this.log = [];
+    this.result = null; this.kills = 0; this.sfx = []; this.opts = opts; this.waveDelay = 0.6; this.log = [];
     this.occ = Array.from({ length: GRID }, () => Array(GRID).fill(null));
     for (const u of this.units) this.occ[u.y][u.x] = u;
     this.rand = mulberry(opts.seed || 1234);
@@ -219,11 +219,12 @@ export class Battle {
     if (t.shield > 0) { const a = Math.min(t.shield, dmg); t.shield -= a; dmg -= a; }
     t.hp -= dmg; t.flash = 0.12; if (!o.dot && t.state !== 'atk' && !t.boss && t.state !== 'dead') { t.state = 'hit'; t.st = 0; t.pend = null; }
     this.pop.push({ x: t.x, y: t.y, t: 0, txt: String(dmg), c: t.team === 'a' ? '#ff8080' : (crit ? '#ffe066' : '#ffffff'), big: crit, ox: (this.rand() - 0.5) * 14 });
-    if (!o.noFx) this.fx.push({ n: 'hit_spark', x: t.x, y: t.y, t: 0, s: 0.9, z: 20, dur: 0.4 });
+    this.sfx.push('hit');
+    this.sfx.push('hit'); if (!o.noFx) this.fx.push({ n: 'hit_spark', x: t.x, y: t.y, t: 0, s: 0.9, z: 20, dur: 0.4 });
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
-    t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
+    this.sfx.push('die'); t.dead = true; t.hp = 0; t.state = 'dead'; t.st = 0; t.deadT = 0; this.occ[t.y][t.x] = null; if (t.state === 'move') this.occ[t.ty][t.tx] = null;
     if (t.tx !== t.x || t.ty !== t.y) { if (this.occ[t.ty] && this.occ[t.ty][t.tx] === t) this.occ[t.ty][t.tx] = null; }
     if (t.team === 'e') this.kills++;
   }
@@ -233,7 +234,7 @@ export class Battle {
   // 스킬 실행
   trySkill(u, foes) {
     const s = u.sk, fr = this.friends(u);
-    const castAt = (fn, tgt) => { u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
+    const castAt = (fn, tgt) => { u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
     const K = s.k;
     if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1); }, a); }
     if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8); } }); }
