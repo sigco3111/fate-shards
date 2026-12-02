@@ -173,7 +173,7 @@ const U = {
   '위자드': { '힐러': 200, '소서러': 150, '알케미스트': 150, '클레릭': 120, '네크로맨서': 120, '서머너': 120, '프리스트': 100 },
   '로얄가드': { '솔져': 200, '워리어': 150, '나이트': 150, '템플나이트': 150, '나이트메어': 156, '팔라딘': 150, '섀도나이트': 100, '홀리나이트': 100, '클레릭': 95, '네크로맨서': 60, '소서러': 85, '알케미스트': 35, '힐러': 90, '아처': 8, '시프': 8 },
 };
-export const REQS = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, Object.entries(v).map(([n, l]) => [n, Math.max(1, Math.ceil(l * REQ_SCALE))])]));
+export const REQS = Object.fromEntries(Object.entries(U).map(([k, v]) => [k, Object.entries(v).map(([n, l]) => [n, Math.min(MAX_LV, Math.max(1, Math.ceil(l * REQ_SCALE)))])]));
 // 직업당 두 번째 스킬 + 스킬 계승 (전직 조건에 포함된 하위 직업의 대표 스킬을 레벨 높은 순으로 최대 2개 물려받음)
 const SK2 = {
  '솔져': { n:'어퍼컷', k:'stunaoe', m:1.4, r:1.0, stun:1.0, cd:9, fx:'pfx:melee-uppercut', d:'범위 140% 피해, 1초 기절' },
