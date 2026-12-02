@@ -321,7 +321,7 @@ function finish(b) {
   persist();
   const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
   resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
-  const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `지역 ${br_.r + 1}-${br_.s + 1} 클리어` : '유닛을 강화하거나 편성을 바꿔 보세요'), h('div', { class: 'rw' }, `오드 ◆ +${fmt(rw)}${first ? ' (첫 클리어 보너스)' : ''}`));
+  const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `지역 ${br_.r + 1}-${br_.s + 1} 클리어` : '유닛을 강화하거나 편성을 바꿔 보세요'), h('div', { class: 'hint rs' }, `소요 ${Math.round(b.t)}초 · 생존 ${b.allies.length}명 · 처치 ${b.kills}`), h('div', { class: 'rw' }, `오드 ◆ +${fmt(rw)}${first ? ' (첫 클리어 보너스)' : ''}`));
   const btns = h('div', { class: 'btns' });
   if (win && G.repeat && !br_.manualStop) { btns.append(h('div', { class: 'hint', style: 'width:100%' }, '반복 전투 중... 곧 다시 시작해요')); br_.auto = setTimeout(() => { if (battleRun === br_) startStage(br_.r, br_.s); }, 1800); }
   btns.append(h('button', { class: 'btn ghost', onclick: () => { clearTimeout(br_.auto); battleRun = null; selRegion = br_.r; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => { clearTimeout(br_.auto); startStage(br_.r, br_.s); } }, '다시'));
