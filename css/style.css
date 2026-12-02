@@ -216,3 +216,5 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 
 .rumor{margin:0 0 10px;padding:10px 12px;border:1px solid #2c2418;background:rgba(16,12,8,.6);color:#d9c08a;font-size:13px;line-height:1.5}
 .rumor .who{opacity:.6;font-size:11px}
+
+.content.unitsbg{background:linear-gradient(rgba(5,8,20,.55),rgba(5,8,20,.85)),#070a14 url(../assets/bg/units.jpg) center top/cover no-repeat}

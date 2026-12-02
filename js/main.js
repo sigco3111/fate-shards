@@ -77,7 +77,7 @@ function showTut(i) {
 }
 function renderHub() {
   oddEl.textContent = fmt(G.odd); for (const b of hub.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.t === tab);
-  content.innerHTML = ''; content.classList.toggle('hirebg', tab === 'hire'); if (formLoop) { cancelAnimationFrame(formLoop); formLoop = 0; }
+  content.innerHTML = ''; content.classList.toggle('hirebg', tab === 'hire'); content.classList.toggle('unitsbg', tab === 'units'); if (formLoop) { cancelAnimationFrame(formLoop); formLoop = 0; }
   if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else if (tab === 'hire') renderHire(); else renderUnits();
   if (!G.tut && !params.get('all') && !document.querySelector('#tut')) showTut(0);
   persist();
