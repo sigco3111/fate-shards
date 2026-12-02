@@ -46,6 +46,9 @@ function buildTitle() {
   const hero = h('canvas', { class: 'hero', width: 840, height: 400 });
   const el = h('div', { id: 'title', class: 'screen hidden' }, hero, logoEl(), h('div', { class: 'sub' }, '오드를 모아 25클래스를 이끌고 파편의 비밀을 쫓아라'),
     h('button', { class: 'btn gold', onclick: () => enterHub() }, Object.keys(G.clear).length ? '이어하기' : '모험 시작'),
+    h('div', { class: 'row2', style: 'justify-content:center' },
+      h('button', { class: 'btn ghost sm', onclick: async () => { const c = SV.exportCode(G); try { await navigator.clipboard.writeText(c); toast('백업 코드를 복사했어요'); } catch (e) { prompt('백업 코드를 복사해 보관하세요', c); } } }, '백업 복사'),
+      h('button', { class: 'btn ghost sm', onclick: () => { const c = prompt('백업 코드를 붙여넣으세요'); if (!c) return; if (confirm('현재 저장을 덮어쓸까요?') && SV.importCode(c)) { G = SV.load(); toast('복원했어요'); buildTitle2(); } else toast('복원하지 않았어요'); } }, '백업 복원')),
     h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { SV.reset(); G = SV.load(); toast('초기화했어요'); buildTitle2(); } } }, '처음부터'),
     h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0). 전투 배경과 월드맵은 이미지 생성 도구로 제작'));
   app.append(el);

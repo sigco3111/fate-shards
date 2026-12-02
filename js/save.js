@@ -13,3 +13,5 @@ export function reset() { try { localStorage.removeItem(KEY); } catch (e) { } }
 export const clearedCount = s => Object.keys(s.clear).length;
 export function nextStage(s) { for (let r = 0; r < 14; r++) for (let st = 0; st < 8; st++) if (!s.clear[r + '-' + st]) return [r, st]; return [13, 7]; }
 export const isUnlocked = (s, r, st) => { const [nr, ns] = nextStage(s); return r * 8 + st <= nr * 8 + ns; };
+export function exportCode(s) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(s)))); } catch (e) { return ''; } }
+export function importCode(c) { try { const o = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!o || typeof o !== 'object' || !o.owned || !o.clear) return false; localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
