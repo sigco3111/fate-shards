@@ -31,7 +31,7 @@ for (let r = SR; r < (+process.env.MAXR || 14); r++) for (let s = 0; s < 8; s++)
   let tries = 0, ok = false;
   while (!ok && tries < 40) { const res = fight(r, s); tries++; battles++; totalT += res.t; if (res.win) { ok = true; const first = !clear.has(r + '-' + s); clear.add(r + '-' + s); odd += stageReward(r * 8 + s, first, res.nW); achGive(); } else odd += Math.round(stageReward(r * 8 + s, false, res.nW) * 0.1); spend(); }
   if (s === 7 || !ok) console.log('region', r + 1, 'tries', tries, 'min', Math.round(totalT / 60), ok ? 'ok' : 'STUCK');
-  rep.push([r + 1, s + 1, tries, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i])))]);
+  rep.push([r + 1, s + 1, tries, Math.round(totalT / 60), ok ? 'ok' : 'STUCK', Math.round(Math.max(...party().map(i => owned[i]))), Object.keys(owned).length]);
   if (!ok) break;
 }
 for (const x of rep) console.log("ROW", x.join(" "));
