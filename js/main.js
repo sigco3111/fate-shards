@@ -191,7 +191,7 @@ function equipPanel(id) {
   const p = h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 장비`), h('button', { class: 'btn sm', onclick: () => { const mine = G.eq[id] || {}; const other = new Set(Object.entries(G.eq).flatMap(([cid, e]) => cid === id ? [] : Object.values(e))); const r = autoEquip([c], (G.inv || []).filter(i => !other.has(i.uid))); G.eq[id] = r[id] || {}; toast('장비 자동 장착'); renderHub(); } }, '자동 장착')), h('div', { class: 'hint' }, '무기/방어구/부적을 장착해요. 부적을 끼면 직업 패시브(공명 모으기)는 사라지고 부적 효과가 적용돼요. 장비는 전투 승리 시 드랍돼요.'));
   for (const [k, n] of SLOTS) {
     const opts = [['', '(비어 있음)'], ...(G.inv || []).filter(i => i.slot === k && (!used.has(i.uid))).sort((a, b) => b.tier - a.tier || b.rar - a.rar).map(i => [i.uid, `${itemName(i)}: ${itemDesc(i)}`])];
-    p.append(h('div', { class: 'mrow' }, h('label', {}, n), h('select', { onchange: e => { G.eq[id][k] = e.target.value || null; persist(); renderHub(); } }, opts.map(([v, t]) => h('option', { value: v, ...(v === (G.eq[id][k] || '') ? { selected: '' } : {}) }, t)))));
+    p.append(h('div', { class: 'mrow' }, h('label', {}, n), h('select', { onchange: e => { G.eq[id][k] = e.target.value || null; persist(); renderHub(); } }, opts.map(([v, t]) => { const it = (G.inv || []).find(x => x.uid === v); return h('option', { value: v, ...(it ? { style: 'color:' + tierCol(it) } : {}), ...(v === (G.eq[id][k] || '') ? { selected: '' } : {}) }, t); }))));
   }
   p.append(h('div', { class: 'hint' }, `보유 장비 ${(G.inv || []).length}개`));
   return p;
