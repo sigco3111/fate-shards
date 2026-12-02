@@ -117,6 +117,12 @@ export class Renderer {
     if (u.taunt) { ctx.fillStyle = '#ff6060'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', cx, cy - 56 * u.scale + fy); }
     if (u.state !== 'dead') { const mm = Assets.meta[u.sprite]; const bh = mm ? Math.min(SPR_H, mm.bodyH * UP_CAP) : SPR_H; const by = cy - bh * u.scale - 8 + fy; const w = u.boss ? 44 : 26; this.bar(cx, by, w, u.hp / u.maxhp, u.team === 'a' ? (u.summon ? '#6fe0ff' : '#5fe07a') : '#ff5a5a', 'rgba(0,0,0,.65)', u.boss ? 5 : 3); if (u.shield > 0) this.bar(cx, by - 4, w, u.shield / u.maxhp, '#8fd4ff', 'rgba(0,0,0,0)', 2); }
     if (u.tr && u.tr.length && u.state !== 'dead') { const mm2 = Assets.meta[u.sprite]; const bh2 = mm2 ? Math.min(SPR_H, mm2.bodyH * UP_CAP) : SPR_H; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0ff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; const tx = u.tr.map(k => TRAIT_KO[k]).join('/'); const ty = cy - bh2 * u.scale - 13 + fy; ctx.strokeText(tx, cx, ty); ctx.fillText(tx, cx, ty); }
+    if (u.state !== 'dead' && (u.stun > 0 || (u.dots && u.dots.length) || (u.buffs && u.buffs.length))) { const mm3 = Assets.meta[u.sprite]; const bh3 = mm3 ? Math.min(SPR_H, mm3.bodyH * UP_CAP) : SPR_H; const sy = cy - bh3 * u.scale - 24 + fy, T = (tt || 0);
+      ctx.save();
+      if (u.stun > 0) { ctx.fillStyle = '#ffe066'; for (let k = 0; k < 3; k++) { const a = T * 5 + k * 2.09; const px = cx + Math.cos(a) * 11, py = sy + Math.sin(a) * 3; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); ctx.fillRect(Math.round(px), Math.round(py) - 2, 1, 5); ctx.fillRect(Math.round(px) - 2, Math.round(py), 5, 1); } }
+      if (u.dots && u.dots.length) { ctx.fillStyle = '#7bff6a'; for (let k = 0; k < 3; k++) { const ph = (T * 1.4 + k / 3) % 1; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.arc(cx - 8 + k * 8, sy + 22 - ph * 22, 2 + (k % 2), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+      if (u.buffs && u.buffs.length) { const dn = u.buffs.some(b => b.v < 0), up = u.buffs.some(b => b.v > 0); const ar = (x0, c, d) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, sy + 8 - d * 5); ctx.lineTo(x0 - 4, sy + 8 + d * 1); ctx.lineTo(x0 + 4, sy + 8 + d * 1); ctx.fill(); }; if (dn) ar(cx + 14, '#ff5a5a', -1); if (up) ar(cx - 14, '#6ec8ff', 1); }
+      ctx.restore(); }
   }
   drawFx(f) {
     const ctx = this.ctx;
