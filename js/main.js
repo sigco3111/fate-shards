@@ -1,4 +1,5 @@
 import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, derive, REQS, skillsFor } from './data.js';
+import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
@@ -16,6 +17,7 @@ const macroOf = id => ensureSlots(G.macros[id] || (G.macros[id] = DEFAULT_MACRO(
 const condOwned = () => (G.conds = G.conds || OWNED_DEFAULT());
 const fmt = n => Math.round(n).toLocaleString('ko-KR');
 const partyMax = () => capacity(SV.clearedCount(G));
+const equipOf = id => SLOTS.map(([k]) => (G.inv || []).find(i => i.uid === (G.eq[id] || {})[k]) || null);
 const usedCap = () => G.form.reduce((a, f) => a + ratioOf(CLS[f.id]), 0);
 
 function show(id) { for (const s of app.querySelectorAll('.screen')) s.classList.add('hidden'); const e = $('#' + id); if (e) e.classList.remove('hidden'); }
@@ -76,7 +78,7 @@ function renderForm() {
   const ro = h('div', { class: 'roster' });
   for (const c of CLASSES) { if (!G.owned[c.id]) continue; const rc = h('div', { class: 'rc' + (selCls === c.id ? ' sel' : '') + (placedIds.has(c.id) ? ' placed' : ''), onclick: () => { selCls = selCls === c.id ? null : c.id; selUnit = c.id; renderHub(); } }, h('span', { class: 'lv' }, 'Lv' + G.owned[c.id]), placedIds.has(c.id) ? h('span', { class: 'pl' }, '배치') : null, spriteThumb(c.id, 52), h('div', {}, c.ko)); ro.append(rc); }
   content.append(h('div', { class: 'panel' }, h('h4', {}, '보유 유닛'), ro));
-  if (selUnit && G.owned[selUnit]) content.append(macroPanel(selUnit));
+  if (selUnit && G.owned[selUnit]) { content.append(macroPanel(selUnit)); content.append(equipPanel(selUnit)); }
   const resizeLoop = () => { cv.style.height = ''; fr.resize(); };
   requestAnimationFrame(resizeLoop); fr.setTheme(REGIONS[Math.max(0, Math.min(13, selRegion < 0 ? 0 : selRegion))].th, 3);
   cv.addEventListener('pointerdown', ev => {
@@ -93,6 +95,16 @@ function renderForm() {
   });
   const loop = t => { const form = G.form.map(f => ({ fx: f.x, fy: f.y, sprite: f.id, face: -1, scale: 1, state: 'idle', uid: f.x * 9 + f.y, hp: 1, maxhp: 1, team: 'a', shield: 0, flash: 0, stun: 0, st: 0, dead: false, deadT: 0, fly: 0, boss: 0 })); fr.frame({ units: form, fx: [], proj: [], pop: [] }, t / 1000, { deploy: true, camFix: true, hl: selCls ? [] : [] });
     formLoop = requestAnimationFrame(loop); }; formLoop = requestAnimationFrame(loop);
+}
+function equipPanel(id) {
+  const c = CLS[id]; G.eq[id] = G.eq[id] || {}; const used = new Set(Object.entries(G.eq).flatMap(([cid, e]) => cid === id ? [] : Object.values(e)));
+  const p = h('div', { class: 'panel' }, h('b', {}, `${c.ko} 장비`), h('div', { class: 'hint' }, '무기/방어구/부적을 장착해요. 부적을 끼면 직업 패시브(공명 모으기)는 사라지고 부적 효과가 적용돼요. 장비는 전투 승리 시 드랍돼요.'));
+  for (const [k, n] of SLOTS) {
+    const opts = [['', '(비어 있음)'], ...(G.inv || []).filter(i => i.slot === k && (!used.has(i.uid))).sort((a, b) => b.tier - a.tier || b.rar - a.rar).map(i => [i.uid, `${itemName(i)}: ${itemDesc(i)}`])];
+    p.append(h('div', { class: 'mrow' }, h('label', {}, n), h('select', { onchange: e => { G.eq[id][k] = e.target.value || null; persist(); renderHub(); } }, opts.map(([v, t]) => h('option', { value: v, ...(v === (G.eq[id][k] || '') ? { selected: '' } : {}) }, t)))));
+  }
+  p.append(h('div', { class: 'hint' }, `보유 장비 ${(G.inv || []).length}개`));
+  return p;
 }
 function macroPanel(id) {
   const c = CLS[id], m = macroOf(id), sk = skillsFor(c, G.owned); const sel = (opts, val, fn) => { const s = h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => h('option', { value: v, ...(String(v) === String(val) ? { selected: '' } : {}) }, n))); return s; };
@@ -146,7 +158,7 @@ function setStance(st) { if (!battleRun) return; for (const u of battleRun.b.all
 function updSpeed() { br.guides = G.guides !== false; $('#gd', bscr).classList.toggle('on', G.guides !== false); for (const b of bscr.querySelectorAll('[data-sp]')) b.classList.toggle('on', +b.dataset.sp === G.speed); $('#rep', bscr).classList.toggle('on', G.repeat); }
 function startStage(r, s) {
   if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
-  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null, skillsFor(CLS[f.id], G.owned)));
+  const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null, skillsFor(CLS[f.id], G.owned), equipOf(f.id)));
   const b = new Battle(allies, info, { seed: Date.now() & 0xffff });
   battleRun = { b, r, s, rewarded: false, startedAt: performance.now() }; show('battle'); resultEl.classList.add('hidden'); br.resize(); br.setTheme(REGIONS[r].th, r * 8 + s + 1); updSpeed();
   hudT.textContent = `지역 ${r + 1}-${s + 1} · ${REGIONS[r].ko}`; buildCards(b); stats.battles++;
@@ -169,6 +181,7 @@ function finish(b) {
   let rw = 0, first = false;
   if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first, b.waves.length); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
   if (win && first && br_.s === 7) { const ow = condOwned(); const pool = COND_LIST.filter(c => c[3] > 0 && !ow[c[0]]); if (pool.length) { const c = pool[(br_.r * 7) % pool.length]; ow[c[0]] = 1; setTimeout(() => toast(`보스 보상: 조건 패널 [${c[1]}] 획득!`), 600); } }
+  let drops = []; if (win) { const tier = 1 + Math.floor(br_.r / 2), rn = Math.random, n = 1 + (first ? 1 : 0) + (br_.s === 7 ? 1 : 0); for (let i = 0; i < n; i++) { const slot = (br_.s === 7 && i === 0) ? 'c' : 'wac'[Math.floor(rn() * 3)]; const it = rollItem(tier, slot, rn, br_.s === 7 && i === 0 ? 1 : 0); G.inv.push(it); drops.push(it); } }
   persist();
   const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
   resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
@@ -178,6 +191,7 @@ function finish(b) {
   btns.append(h('button', { class: 'btn ghost', onclick: () => { clearTimeout(br_.auto); battleRun = null; selRegion = br_.r; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => { clearTimeout(br_.auto); startStage(br_.r, br_.s); } }, '다시'));
   if (nxt) btns.append(h('button', { class: 'btn gold', onclick: () => { clearTimeout(br_.auto); startStage(nxt[0], nxt[1]); } }, '다음'));
   if (!win) btns.append(h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화'));
+  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
   box.append(btns); resultEl.append(box);
 }
 let last = 0;
