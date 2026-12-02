@@ -1,4 +1,4 @@
-if (process.env.EA) globalThis.EA = +process.env.EA; if (process.env.RWD) globalThis.RWD = +process.env.RWD; if (process.env.DIFF) globalThis.DIFF = +process.env.DIFF; if (process.env.LATE) globalThis.LATE = +process.env.LATE;
+if (process.env.TIERK) globalThis.TIERK = +process.env.TIERK; if (process.env.TIERLOW) globalThis.TIERLOW = +process.env.TIERLOW; if (process.env.EA) globalThis.EA = +process.env.EA; if (process.env.RWD) globalThis.RWD = +process.env.RWD; if (process.env.DIFF) globalThis.DIFF = +process.env.DIFF; if (process.env.LATE) globalThis.LATE = +process.env.LATE;
 import { Battle, buildWaves, allyFromRoster } from '../js/battle.js';
 import { CLASSES, lvCost, stageReward, capacity, ratioOf, MAX_LV, REQS } from '../js/data.js';
 const byKo = n => CLASSES.find(c => c.ko === n);

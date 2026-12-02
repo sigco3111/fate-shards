@@ -58,6 +58,9 @@ export const CLASSES = [
  { id:'vx-mage', ko:'위자드', role:'마법', hp:135, atk:28, def:2, aspd:1.4, rng:5, mv:1.5, tgt:'near', cost:2700, proj:'bolt',
    sk:{ n:'연쇄 번개', k:'chain', m:1.6, hits:4, cd:8, fx:'lightning', d:'적 4명을 연쇄 타격(각 160%)' } },
 ];
+// 티어 차등(12/3 06:58 사용자 요청, 수치는 설계값/추정): 해금 비용이 높은 상위 직업일수록 HP/공격 배율 증가, 초반 직업은 감소
+export const TIER_K = globalThis.TIERK ?? 0.5, TIER_LOW = globalThis.TIERLOW ?? 0.97;
+CLASSES.forEach(c => { const t = Math.min(1, (c.cost || 0) / 2700); c.tierMult = TIER_LOW + TIER_K * t; c.hp = Math.round(c.hp * c.tierMult); c.atk = Math.round(c.atk * c.tierMult * 10) / 10; });
 export const CLS = Object.fromEntries(CLASSES.map(c => [c.id, c]));
 // 적: 보병형 템플릿 (hp, atk, def, aspd, rng, mv)
 export const TRAIT_KO = { stealth: '은신', magnull: '마법 무효', reflect: '마법 반사', summoner: '소환', revive: '부활', regen: '재생', aoe: '광역 공격', poison: '독', armored: '중갑', enrage: '분노', charge: '돌진' };
@@ -130,7 +133,7 @@ export const lvMult = lv => 1 + 0.14 * (lv - 1);
 export const lvCost = lv => Math.round(14 * Math.pow(lv, 1.4));
 export const power = (r, s) => r * STAGES_PER_REGION + s;
 export const enemyMult = p => (1 + 0.06 * p + 0.00012 * p * p) * (1 + (globalThis.DIFF ?? 1.25) * Math.min(1, (p + 4) / 24) * Math.max(0, 1 - p / 90)) * (1 + (globalThis.HPL ?? 0.18) * Math.max(0, Math.min(8, p - 103)) / 8); // 초중반 난이도 보정(19:57)
-export const enemyAtkMult = p => enemyMult(p) * (1 + (globalThis.EA ?? 0.18) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.7) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
+export const enemyAtkMult = p => enemyMult(p) * (1 + (globalThis.EA ?? 0.15) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.7) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
 export const stageReward = (p, first, nW = 3) => { const K = globalThis.RWD ?? 1, w = Math.max(1, nW / 3), f = 1 - (0.03 + 0.25 * Math.min(1, p / 90)) * K; return Math.round((60 + 26 * p) * (first ? 2.2 - 0.1 * K : 1) * Math.pow(w, 1 - 0.2 * K) * f); }; // RWD=K: 오드 감소 강도(12/3 05:55 사용자 요청), 0=원래값
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
 // 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
