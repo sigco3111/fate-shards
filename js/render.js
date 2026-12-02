@@ -143,17 +143,17 @@ export class Renderer {
         ctx.strokeStyle = `rgba(110,190,255,${al * 0.55})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
         ctx.strokeStyle = `rgba(215,240,255,${0.12 + 0.8 * k})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[i + 1][0], P[i + 1][1]); ctx.stroke();
       }
-      // 흐르는 빛 입자 2개
+      // 흐르는 빛줄기: 곡선을 따라 달리는 가는 혜성형 줄기 (꼬리가 길고 끝이 밝음, 원형 없음)
       for (let j = 0; j < 2; j++) {
-        const k = ((tt * 0.9 + j * 0.5 + (u.uid % 7) * 0.13) % 1), [x, y] = pt(k), g = ctx.createRadialGradient(x, y, 0, x, y, 7);
-        g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.35, 'rgba(150,215,255,.5)'); g.addColorStop(1, 'rgba(100,180,255,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
+        const hd = ((tt * 0.8 + j * 0.5 + (u.uid % 7) * 0.13) % 1), L = 0.22, M = 6;
+        for (let m = 0; m < M; m++) {
+          const k0 = hd - L * (m + 1) / M, k1 = hd - L * m / M; if (k1 <= 0 || k0 >= 1) continue; const q0 = pt(Math.max(0, k0)), q1 = pt(Math.min(1, k1)), f = 1 - m / M;
+          ctx.strokeStyle = `rgba(235,248,255,${0.15 + 0.8 * f * f})`; ctx.lineWidth = 1 + 1.6 * f; ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.stroke();
+        }
       }
-      // 타겟 락온 링(숨쉬듯 맥동) + 도착 광점
-      const [rx, ry] = iso(e.fx + .5, e.fy + .5), pu = 1 + 0.08 * Math.sin(tt * 6);
-      ctx.strokeStyle = 'rgba(170,220,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17 * pu, 7 * pu, 0, 0, 7); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(rx, ry + 2, 17 * pu, 7 * pu, 0, 0, 7); ctx.stroke();
-      const g2 = ctx.createRadialGradient(P[N][0], P[N][1], 0, P[N][0], P[N][1], 9); g2.addColorStop(0, 'rgba(255,255,255,.9)'); g2.addColorStop(1, 'rgba(120,190,255,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(P[N][0], P[N][1], 9, 0, 7); ctx.fill();
+      // 타겟 표시: 원 대신 위에서 내려오는 작은 역삼각 마커 (위아래로 살짝 흔들림)
+      const [rx, ry] = iso(e.fx + .5, e.fy + .5), mm = Assets.meta[e.sprite], top = ry - (mm ? Math.min(SPR_H, mm.bodyH * UP_CAP) : SPR_H) * (e.scale || 1) - 18 + Math.sin(tt * 5) * 2;
+      ctx.fillStyle = 'rgba(190,230,255,.95)'; ctx.beginPath(); ctx.moveTo(rx, top + 7); ctx.lineTo(rx - 5, top - 1); ctx.lineTo(rx + 5, top - 1); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
   }
