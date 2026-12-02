@@ -1,5 +1,5 @@
 import { initScrollbars } from './scrollbar.js'; initScrollbars();
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, LORE, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, LORE, REGION_LORE, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS, SEEN } from './battle.js';
@@ -107,6 +107,7 @@ function worldMap(nr, ns) {
   const r = selRegion;
   if (r >= 0 && r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0)) {
     const box = h('div', { class: 'region' }); box.append(h('div', { class: 'rh' }, h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${REGIONS[r].ko}`)));
+    box.append(h('div', { class: 'hint' }, REGION_LORE[r] || ''));
     box.append(poolRow(REGIONS[r]));
     const g = h('div', { class: 'stages' });
     for (let s2 = 0; s2 < 8; s2++) { const ok = G.clear[r + '-' + s2], isCur = r === nr && s2 === ns, lock = !SV.isUnlocked(G, r, s2);
@@ -130,6 +131,7 @@ function renderMap() {
     const box = h('div', { class: 'region' + (unlocked ? '' : ' locked') });
     box.append(h('div', { class: 'rh', onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; renderHub(); } } }, h('div', { class: 'rt', style: `background-image:url(assets/bg/r${String(r).padStart(2, '0')}.jpg)` }), h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${reg.ko}`), h('div', { class: 'pr' }, unlocked ? `${done}/8` : '🔒')));
     if (selRegion === r && unlocked) {
+      box.append(h('div', { class: 'hint' }, REGION_LORE[r] || ''));
       box.append(poolRow(reg));
       const g = h('div', { class: 'stages' });
       for (let s = 0; s < 8; s++) { const ok = G.clear[r + '-' + s], isCur = r === nr && s === ns, lock = !SV.isUnlocked(G, r, s);
