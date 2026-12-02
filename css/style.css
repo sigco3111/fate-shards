@@ -164,3 +164,5 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .mrow select{max-width:62vw;min-width:0}
 [data-pot]::after{content:' x' attr(data-n)}
 .cmds.pot button{min-height:34px;height:34px}
+
+#title canvas.logoc{width:min(88vw,420px);height:auto;image-rendering:pixelated;margin-bottom:6px}

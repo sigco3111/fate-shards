@@ -23,9 +23,21 @@ const usedCap = () => G.form.reduce((a, f) => a + ratioOf(CLS[f.id]), 0);
 function show(id) { for (const s of app.querySelectorAll('.screen')) s.classList.add('hidden'); const e = $('#' + id); if (e) e.classList.remove('hidden'); }
 
 // ───────── 타이틀
+function logoEl() {
+  const W = 150, H = 44, c = h('canvas', { class: 'logoc', width: W, height: H }), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  // 파편: 푸른 수정 조각 3개
+  const shard = (px, py, s, col, hi) => { x.fillStyle = '#0b0f1c'; x.beginPath(); x.moveTo(px, py - s - 1); x.lineTo(px + s * .6 + 1, py); x.lineTo(px, py + s + 1); x.lineTo(px - s * .6 - 1, py); x.fill(); x.fillStyle = col; x.beginPath(); x.moveTo(px, py - s); x.lineTo(px + s * .6, py); x.lineTo(px, py + s); x.lineTo(px - s * .6, py); x.fill(); x.fillStyle = hi; x.beginPath(); x.moveTo(px, py - s); x.lineTo(px - s * .6, py); x.lineTo(px, py); x.fill(); };
+  shard(14, 22, 11, '#4aa3ff', '#bfe6ff'); shard(8, 30, 6, '#7c5cff', '#d2c6ff'); shard(21, 32, 5, '#4ad0c0', '#c8fff6');
+  x.font = '900 22px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
+  const T = '운명의 파편', tx = 32, ty = 24;
+  for (let fs = 22; fs >= 10 && x.measureText(T).width > W - tx - 4; fs--) x.font = `900 ${fs}px "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif`;
+  x.fillStyle = '#0b0f1c'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]]) x.fillText(T, tx + dx, ty + dy);
+  const g = x.createLinearGradient(0, 10, 0, 38); g.addColorStop(0, '#fff6d0'); g.addColorStop(0.55, '#f3c25a'); g.addColorStop(1, '#c9772c'); x.fillStyle = g; x.fillText(T, tx, ty);
+  return c;
+}
 function buildTitle() {
   const hero = h('canvas', { class: 'hero', width: 840, height: 400 });
-  const el = h('div', { id: 'title', class: 'screen hidden' }, hero, h('div', { class: 'logo' }, '운명의 파편'), h('div', { class: 'sub' }, '오드를 모아 25클래스를 이끌고 파편의 비밀을 쫓아라'),
+  const el = h('div', { id: 'title', class: 'screen hidden' }, hero, logoEl(), h('div', { class: 'sub' }, '오드를 모아 25클래스를 이끌고 파편의 비밀을 쫓아라'),
     h('button', { class: 'btn gold', onclick: () => enterHub() }, Object.keys(G.clear).length ? '이어하기' : '모험 시작'),
     h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('저장 데이터를 지우고 처음부터 시작할까요?')) { SV.reset(); G = SV.load(); toast('초기화했어요'); buildTitle2(); } } }, '처음부터'),
     h('div', { class: 'hint', style: 'margin-top:16px;text-align:center;padding:0 24px' }, '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0)'));
