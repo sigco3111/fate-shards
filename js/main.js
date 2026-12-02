@@ -64,9 +64,9 @@ function buildHub() {
   const tt = h('div', { class: 't' }, '운명의 파편');
   content = h('div', { class: 'content' });
   const tabs = h('div', { class: 'tabs' }, [['map', '모험'], ['form', '편성'], ['units', '부대'], ['hire', '고용소']].map(([k, n]) => h('button', { 'data-t': k, onclick: () => { tab = k; renderHub(); } }, n)));
-  const mb = h('button', { class: 'btn ghost sm', style: 'margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
+  const mb = h('button', { class: 'btn ghost sm', 'aria-label': '소리 켜기/끄기', style: 'margin-right:8px', onclick: () => { setMuted(!isMuted()); mb.textContent = isMuted() ? '소리 끔' : '소리 켬'; sfx('ui'); } }, isMuted() ? '소리 끔' : '소리 켬');
   const big0 = (() => { try { return localStorage.getItem('fs.big') === '1'; } catch (e) { return false; } })(); document.body.classList.toggle('big', big0);
-  const zb = h('button', { class: 'btn ghost sm', style: 'margin-right:6px', onclick: () => { const on = !document.body.classList.contains('big'); document.body.classList.toggle('big', on); zb.textContent = on ? '가-' : '가+'; try { localStorage.setItem('fs.big', on ? '1' : '0'); } catch (e) { } sfx('ui'); } }, big0 ? '가-' : '가+');
+  const zb = h('button', { class: 'btn ghost sm', 'aria-label': '글자 크게/작게', style: 'margin-right:6px', onclick: () => { const on = !document.body.classList.contains('big'); document.body.classList.toggle('big', on); zb.textContent = on ? '가-' : '가+'; try { localStorage.setItem('fs.big', on ? '1' : '0'); } catch (e) { } sfx('ui'); } }, big0 ? '가-' : '가+');
   hub = h('div', { id: 'hub', class: 'screen hidden' }, h('div', { class: 'top' }, tt, zb, mb, oddEl), content, tabs); app.append(hub);
 }
 const TUT = [['모험', '월드맵의 거점을 눌러 지역을 고르고, 스테이지를 누르면 전투가 시작돼요. 전투는 자동으로 진행돼요.'], ['편성', '유닛을 고른 뒤 파란 칸을 눌러 배치해요. "자동 편성"과 "매크로 자동"으로 한 번에 정할 수도 있어요.'], ['부대', '전투에서 번 오드로 유닛을 강화해요. 레벨이 오르면 체력과 공격력이 늘어요.'], ['고용소', '새 직업을 영입해요. 조건을 채우면 더 강한 직업이 열려요. 전투 중에는 공명으로 스킬을 눌러 쓸 수 있어요.']];
@@ -296,7 +296,7 @@ function buildBattle() {
   bcv = h('canvas', { class: 'board', style: 'border-radius:0' });
   hudT = h('div', { class: 't' }, ''); hudW = h('div', { class: 'w' }, '');
   banner = h('div', { id: 'banner' }, '');
-  const sp = [1, 2, 3].map(k => h('button', { 'data-sp': k, onclick: () => { G.speed = k; updSpeed(); persist(); } }, 'x' + k));
+  const sp = [1, 2, 3].map(k => h('button', { 'data-sp': k, 'aria-label': `전투 속도 ${k}배`, onclick: () => { G.speed = k; updSpeed(); persist(); } }, 'x' + k));
   const rep = h('button', { id: 'rep', onclick: () => { G.repeat = !G.repeat; updSpeed(); persist(); } }, '반복');
   const hud = h('div', { class: 'hud' }, hudT, hudW, sp, rep, h('button', { onclick: () => { if (battleRun && !battleRun.b.result) { battleRun.b.result = 'lose'; battleRun.quit = true; } } }, '포기'));
   eBar = h('div', { class: 'ebar' }, h('i'), h('span')); cardsEl = h('div', { class: 'cards' }); cmdEl = h('div', { class: 'cmds' }, h('button', { id: 'gd', onclick: () => { G.guides = G.guides === false; br.guides = G.guides; $('#gd', bscr).classList.toggle('on', G.guides !== false); persist(); } }, '가이드'), h('button', { onclick: () => { if (battleRun) for (const u of battleRun.b.allies) if (u.cdS <= 0 && u.sk) u.manual = true; } }, '스킬'), h('button', { onclick: () => { if (battleRun) battleRun.b.focus = null; toast('집중 공격 해제'); } }, '해제'), h('button', { onclick: () => setStance('hold') }, '제자리'), h('button', { onclick: () => setStance('attack') }, '돌격'), h('button', { onclick: () => setStance('kite') }, '거리')); potEl = h('div', { class: 'cmds pot' }, ...[['hp', '체력 포션'], ['res', '공명 약']].map(([k, n]) => h('button', { 'data-pot': k, onclick: () => { if (!battleRun || battleRun.b.result) return; if ((G.pot[k] || 0) <= 0) return toast('남은 소모품이 없어요'); if (battleRun.b.usePotion(k)) { G.pot[k]--; persist(); toast(n + ' 사용'); } } }, n)));
