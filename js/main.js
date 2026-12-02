@@ -4,6 +4,7 @@ import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
+import { autoFormation, autoMacro } from './auto.js';
 import { sfx, isMuted, setMuted } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -94,7 +95,7 @@ let fr, formLoop = 0, selCls = null;
 function renderForm() {
   const cv = h('canvas', { class: 'board', width: 10, height: 10 }); fr = new Renderer(cv);
   const placedIds = new Set(G.form.map(f => f.id)); const mx = partyMax();
-  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `전투 편성 ${G.form.length}명 · 용량 ${usedCap()}/${mx}`), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제')), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
+  content.append(h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'flex-wrap:wrap;gap:8px' }, h('b', { style: 'width:100%' }, `전투 편성 ${G.form.length}명 · 용량 ${usedCap()}/${mx}`), h('div', { class: 'row2' }, h('button', { class: 'btn sm', onclick: () => { const f = autoFormation(G.owned, partyMax()); if (!f.length) return toast('영입한 직업이 없어요'); G.form = f; for (const x of f) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } toast(`자동 편성 ${f.length}명 (매크로도 자동 설정)`); renderHub(); } }, '자동 편성'), h('button', { class: 'btn sm', onclick: () => { if (!G.form.length) return toast('먼저 편성해 주세요'); for (const x of G.form) { const c = CLS[x.id]; G.macros[x.id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[x.id]); } toast('편성 전체 매크로 자동 설정'); renderHub(); } }, '매크로 자동'), h('button', { class: 'btn ghost sm', onclick: () => { G.form = []; renderHub(); } }, '모두 해제'))), cv, h('div', { class: 'hint' }, '아래에서 유닛을 고른 뒤 파란 칸(앞쪽 3줄)을 눌러 배치해요. 배치된 유닛을 누르면 설정이 열려요.')));
   const ro = h('div', { class: 'roster' });
   for (const c of CLASSES) { if (!G.owned[c.id]) continue; const rc = h('div', { class: 'rc' + (selCls === c.id ? ' sel' : '') + (placedIds.has(c.id) ? ' placed' : ''), onclick: () => { selCls = selCls === c.id ? null : c.id; selUnit = c.id; renderHub(); } }, h('span', { class: 'lv' }, 'Lv' + G.owned[c.id]), placedIds.has(c.id) ? h('span', { class: 'pl' }, '배치') : null, spriteThumb(c.id, 52), h('div', {}, c.ko)); ro.append(rc); }
   content.append(h('div', { class: 'panel' }, h('h4', {}, '보유 유닛'), ro));
@@ -129,7 +130,7 @@ function equipPanel(id) {
 function macroPanel(id) {
   const c = CLS[id], m = macroOf(id), sk = skillsFor(c, G.owned); const sel = (opts, val, fn) => { const s = h('select', { onchange: e => fn(e.target.value) }, opts.map(([v, n]) => h('option', { value: v, ...(String(v) === String(val) ? { selected: '' } : {}) }, n))); return s; };
   const placed = G.form.find(f => f.id === id);
-  return h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'justify-content:space-between' }, h('b', {}, `${c.ko} 배틀 매크로`), placed ? h('button', { class: 'btn ghost sm', onclick: () => { G.form = G.form.filter(f => f.id !== id); renderHub(); } }, '배치 해제') : null),
+  return h('div', { class: 'panel' }, h('div', { class: 'row2', style: 'flex-wrap:wrap;gap:8px' }, h('b', { style: 'width:100%' }, `${c.ko} 배틀 매크로`), h('div', { class: 'row2' }, h('button', { class: 'btn sm', onclick: () => { G.macros[id] = autoMacro(c, condOwned(), skillsFor(c, G.owned), G.macros[id]); toast('매크로 자동 설정'); renderHub(); } }, '자동 설정'), placed ? h('button', { class: 'btn ghost sm', onclick: () => { G.form = G.form.filter(f => f.id !== id); renderHub(); } }, '배치 해제') : null)),
     sk.map((s, i) => h('div', { class: 'hint' }, `스킬 ${i + 1} "${s.n}"${s.inh ? ' (계승: ' + s.inh + ')' : ''}: ${s.d} (쿨 ${s.cd}초)`)),
     h('div', { class: 'mrow' }, h('label', {}, '자세'), sel([['attack', '공격적'], ['kite', '거리 유지'], ['hold', '제자리 방어']], m.stance, v => { m.stance = v; persist(); })),
     h('div', { class: 'mrow' }, h('label', {}, '스킬'), sel([['auto', '자동 사용'], ['manual', '수동 (버튼)'], ['hold', '아껴두기']], m.skill, v => { m.skill = v; persist(); })),
