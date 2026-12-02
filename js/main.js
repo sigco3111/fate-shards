@@ -2,7 +2,7 @@ import { initScrollbars } from './scrollbar.js'; initScrollbars();
 import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
-import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
+import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS, SEEN } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
 import { autoFormation, autoMacro, autoEquip } from './auto.js';
@@ -124,6 +124,13 @@ function renderMap() {
     const ap = h('div', { class: 'panel' }, h('b', {}, '투기장'), h('div', { class: 'hint' }, open ? `다른 직업 팀과 겨뤄요. 이길수록 상대가 늘고 강해져요. 3단마다 장비 보상. 현재 ${G.arena || 0}단 통과.` : '지역 3 보스를 쓰러뜨리면 열려요.'));
     if (open) ap.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${nk}단 도전`), h('button', { class: 'btn gold sm', onclick: () => startArena() }, '입장')));
     content.append(ap); }
+  { G.seen = G.seen || []; let ch = false; for (const k of SEEN) if (!G.seen.includes(k)) { G.seen.push(k); ch = true; } if (params.get('all')) for (const k of Object.keys(ENEMY)) if (!G.seen.includes(k)) G.seen.push(k); if (ch) persist();
+    const keys = Object.keys(ENEMY), got = keys.filter(k => G.seen.includes(k)).length;
+    const bp = h('div', { class: 'panel' }, h('b', {}, '적 도감'), h('div', { class: 'hint' }, `만난 적 ${got}/${keys.length}. 이름과 기본 능력, 특성이 기록돼요.`));
+    const grid = h('div', { class: 'bestiary' });
+    for (const k of keys) { const t = ENEMY[k], seen = G.seen.includes(k);
+      grid.append(h('div', { class: 'be' + (seen ? '' : ' un') }, seen ? spriteThumb('e-' + (t.spr || k), 44) : h('div', { class: 'qq' }, '?'), h('b', {}, seen ? t.ko : '???'), seen ? h('small', {}, `HP ${t.hp} · 공 ${t.atk} · 방 ${t.def}`) : null, seen && t.tr && t.tr.length ? h('small', { class: 'tr' }, t.tr.map(x => TRAIT_KO[x] || x).join(' · ')) : null)); }
+    bp.append(grid); content.append(bp); }
   if (selRegion >= 0) setTimeout(() => $('.region:not(.locked) .stages')?.scrollIntoView?.({ block: 'nearest' }), 0);
 }
 // 편성

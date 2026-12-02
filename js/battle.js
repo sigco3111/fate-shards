@@ -37,6 +37,7 @@ export function buildArena(rank, avgLv, seed) {
   const list = []; for (let i = 0; i < n; i++) list.push({ kind: 'cls:' + ids[Math.floor(rnd() * ids.length)], lv, boss: 0 });
   return { waves: [list], p: 0, boss: false, arena: true };
 }
+export const SEEN = new Set();
 export function enemyUnit(kind, p, x, y, boss = 0, elite = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : (elite ? 1.7 : 1), atkm = boss ? 1.25 : (elite ? 1.2 : 1);
@@ -96,7 +97,7 @@ export class Battle {
     for (const e of list) {
       let c = cells.find(([x, y]) => !this.occ[y][x] && !used.includes(x + ',' + y)); if (!c) break;
       used.push(c[0] + ',' + c[1]);
-      const u = e.kind.startsWith('cls:') ? classFoe(e.kind.slice(4), e.lv || 1, c[0], c[1]) : enemyUnit(e.kind, this.p, c[0], c[1], e.boss, e.elite); u.spawnT = 0.5; u.face = 1;
+      const u = e.kind.startsWith('cls:') ? classFoe(e.kind.slice(4), e.lv || 1, c[0], c[1]) : (SEEN.add(e.kind), enemyUnit(e.kind, this.p, c[0], c[1], e.boss, e.elite)); u.spawnT = 0.5; u.face = 1;
       this.units.push(u); this.occ[c[1]][c[0]] = u;
       this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
     }

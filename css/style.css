@@ -196,3 +196,7 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .wn.lock{opacity:1}.wn.lock b{width:28px;height:28px;background:rgba(20,24,40,.82);border:2px solid #7a8098;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
 .wn.lock span{color:#c8ccd8;font-size:10px;opacity:.85}
 .wn.done b::after{content:'★';position:absolute;right:-6px;top:-8px;font-size:12px;color:#ffe45e;text-shadow:0 1px 0 #000}.wn b{position:relative}
+
+.bestiary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.be{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;background:rgba(10,14,30,.6);border:2px solid #2a3558;text-align:center}
+.be b{font-size:12px}.be small{font-size:10px;color:#9fb0d8}.be small.tr{color:#ffd88a}.be.un{opacity:.55}.be .qq{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#6a7599}
