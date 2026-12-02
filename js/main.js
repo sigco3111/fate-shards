@@ -207,13 +207,14 @@ function macroPanel(id) {
     [0, 1, 2, 3, 4].map(i => { const sl = m.slots[i]; const ow = condOwned(); const opts = [['', '(비어 있음)'], ...COND_LIST.filter(c => ow[c[0]] || (sl && sl.c === c[0])).map(c => [c[0], `[${c[2]}] ${c[1]}`])];
       return h('div', { class: 'mrow' }, h('label', {}, `${i + 1}`), sel(opts, sl ? sl.c : '', v => { m.slots[i] = v ? { c: v, a: (sl && sl.a) || 'attack' } : null; persist(); renderHub(); }), h('span', {}, '→'), sel(ACTS.map(([v, n]) => /^skill/.test(v) ? [v, n + (sk[(+v.slice(5) || 1) - 1] ? ': ' + sk[(+v.slice(5) || 1) - 1].n : ' (없음)')] : [v, n]), sl ? sl.a : 'attack', v => { if (m.slots[i]) { m.slots[i].a = v; persist(); } })); }));
 }
+const TIERC = ['#9aa4b0', '#8fd6a0', '#7fb2e8', '#c39ae8', '#e8c06a', '#e89a5a', '#e86a6a'];
+const tierCol = i => TIERC[Math.min(6, (i.tier || 1) - 1)];
 function dropLine(drops) {
-  const TIERC = ['#9aa4b0', '#8fd6a0', '#7fb2e8', '#c39ae8', '#e8c06a', '#e89a5a', '#e86a6a'];
   const row = h('div', { class: 'hint' }, '획득: ');
   drops.forEach((i, k) => {
     if (k) row.append(' / ');
     if (i.slot === 'p') row.append(i.ko);
-    else row.append(h('span', { style: 'color:' + TIERC[Math.min(6, (i.tier || 1) - 1)] }, `${itemName(i)} (${itemDesc(i)})`));
+    else row.append(h('span', { style: 'color:' + tierCol(i) }, `${itemName(i)} (${itemDesc(i)})`));
   });
   return row;
 }
@@ -275,7 +276,7 @@ function renderUnits(hire) {
   const price = i => Math.round(25 * i.tier * (1 + i.rar));
   const sp = h('div', { class: 'panel' }, h('b', {}, `장비 판매 (미장착 ${spare.length}개)`), h('div', { class: 'hint' }, '장착하지 않은 장비를 오드로 바꿔요.'));
   if (spare.length) sp.append(h('button', { class: 'btn sm', onclick: () => { const low = spare.filter(i => i.rar === 0); if (!low.length) return toast('일반 등급이 없어요'); const g = low.reduce((a, i) => a + price(i), 0); const ids = new Set(low.map(i => i.uid)); G.inv = G.inv.filter(i => !ids.has(i.uid)); G.odd += g; toast(`일반 ${low.length}개 판매 +${g}`); persist(); renderHub(); } }, '일반 등급 모두 판매'));
-  for (const i of spare.sort((a, b) => b.tier - a.tier || b.rar - a.rar).slice(0, 12)) sp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1;font-size:12px' }, `${itemName(i)}: ${itemDesc(i)}`), h('button', { class: 'btn sm', onclick: () => { G.inv = G.inv.filter(x => x.uid !== i.uid); G.odd += price(i); persist(); renderHub(); } }, `+${price(i)}`)));
+  for (const i of spare.sort((a, b) => b.tier - a.tier || b.rar - a.rar).slice(0, 12)) sp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1;font-size:12px;color:' + tierCol(i) }, `${itemName(i)}: ${itemDesc(i)}`), h('button', { class: 'btn sm', onclick: () => { G.inv = G.inv.filter(x => x.uid !== i.uid); G.odd += price(i); persist(); renderHub(); } }, `+${price(i)}`)));
   content.append(sp);
 }
 
