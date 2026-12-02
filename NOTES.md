@@ -98,3 +98,6 @@
 
 ## 12/2 22:13 소리 코드 점검
 - WebAudio 합성 음(파일 없음). battle.js가 push하는 7종(hit/skill/die/heal/boom/rage/wave) 모두 audio.js에 구현됨, 미구현 이름 없음. 음소거 localStorage 유지, 과다 호출 스로틀 있음. 실제 청감은 불가.
+
+## 12/2 22:15 지역 목록 썸네일
+- 모험 탭 목록 보기의 각 지역 헤더에 전투 배경(r00~r13) 썸네일 추가. 잠긴 지역은 흑백+어둡게. border-image fill이 배경을 덮는 문제가 있어 얇은 테두리로 처리. all=1/신규 저장 2종 캡처로 확인.

@@ -218,3 +218,6 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 .rumor .who{opacity:.6;font-size:11px}
 
 .content.unitsbg{background:linear-gradient(rgba(5,8,20,.55),rgba(5,8,20,.85)),#070a14 url(../assets/bg/units.jpg) center top/cover no-repeat}
+
+.rh .rt{width:44px;height:44px;flex:none;background-size:cover;background-position:center;border:1px solid #38305c}
+.region.locked .rt{filter:grayscale(1) brightness(.55)}
