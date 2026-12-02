@@ -3,7 +3,10 @@ const bars = { y: null, x: null }; let timer = 0, cur = null;
 function mk(ax) { const t = document.createElement('div'); t.className = 'sbar ' + ax; const th = document.createElement('i'); t.appendChild(th); document.body.appendChild(t); return t; }
 function show(el) {
   const sy = el.scrollHeight - el.clientHeight > 4, sx = el.scrollWidth - el.clientWidth > 4;
-  const r = el.getBoundingClientRect();
+  const r0 = el.getBoundingClientRect(); let bottom = r0.bottom;
+  // 하단 탭 바가 스크롤 영역 위에 겹쳐 있으면 탭 바 윗선까지만 그린다(12/3 겹침 수정)
+  const tb = document.querySelector('.tabs'); if (tb && !el.closest('.tabs')) { const t = tb.getBoundingClientRect(); if (t.height > 0 && t.top < bottom && t.top > r0.top && t.right > r0.left && t.left < r0.right && getComputedStyle(tb).display !== 'none') bottom = Math.min(bottom, t.top - 2); }
+  const r = { left: r0.left, right: r0.right, top: r0.top, bottom, width: r0.width, height: bottom - r0.top };
   for (const ax of ['y', 'x']) {
     const on = ax === 'y' ? sy : sx; const b = bars[ax] || (bars[ax] = mk(ax));
     if (!on) { b.classList.remove('on'); continue; }

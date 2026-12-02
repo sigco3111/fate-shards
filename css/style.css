@@ -236,3 +236,6 @@ button:focus-visible,select:focus-visible{outline:2px solid #e8c06a;outline-offs
 .mrow.mslot{flex-wrap:wrap;row-gap:4px}.mrow.mslot>select:first-of-type{flex:1 1 calc(100% - 34px);min-width:0}.mrow.mslot>span{margin-left:34px}.mrow.mslot>select:last-of-type{flex:1;min-width:0}
 .mrow.mslot>span{display:none}.mrow.mslot>select:last-of-type{margin-left:34px}
 .mrow.mslot>select:last-of-type{flex:1 1 calc(100% - 34px)}
+/* 12/3 탭 라벨 줄바꿈 방지(320px) */
+.tabs button{white-space:nowrap}
+@media(max-width:360px){.tabs button{font-size:12px;padding:6px 0}.tabs button.on:before{content:'▶'}}
