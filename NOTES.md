@@ -95,3 +95,6 @@
 
 ## 12/2 22:12 부대 탭 배경 추가
 - 생성 이미지(fs_units_bg, 밤 야영지)를 부대 탭 배경으로 적용(assets/bg/units.jpg, 540x960, ~103KB). 카드 가독성 위해 어둡게 오버레이. 헤드리스 캡처로 확인.
+
+## 12/2 22:13 소리 코드 점검
+- WebAudio 합성 음(파일 없음). battle.js가 push하는 7종(hit/skill/die/heal/boom/rage/wave) 모두 audio.js에 구현됨, 미구현 이름 없음. 음소거 localStorage 유지, 과다 호출 스로틀 있음. 실제 청감은 불가.
