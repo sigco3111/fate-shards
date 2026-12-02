@@ -365,7 +365,8 @@ export class Battle {
           if (s.heal) this.heal(u, u.maxhp * s.heal, u);
           if (s.healAlly) for (const a of this.inRadius(u, this.friends(u), s.r + 1)) this.heal(a, a.maxhp * s.healAlly, u);
         };
-        if (u.rng > 2.4 || u.proj) this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.15, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: apply }); else apply();
+        if (s.fx === 'arrow' && s.r && !u.proj) { for (let i = 0; i < 9; i++) { const jx = tgt.x + (this.rand() - 0.5) * 2 * s.r, jy = tgt.y + (this.rand() - 0.5) * 2 * s.r; setTimeout0(this, i * 0.05, () => this.proj.push({ x0: jx, y0: jy, x1: jx, y1: jy, t: 0, dur: 0.28, kind: 'arrow', fall: 1, cb: () => {} })); } setTimeout0(this, 0.3, apply); }
+        else if (u.rng > 2.4 || u.proj) this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.15, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: apply }); else apply();
       }, tgt);
     }
     if (K === 'dash') return castAt(() => {

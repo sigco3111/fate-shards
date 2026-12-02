@@ -132,10 +132,20 @@ export class Renderer {
   }
   drawProj(p, tt) {
     if (p.kind === 'none') return; const ctx = this.ctx; const k = Math.min(1, p.t / p.dur); const [ax, ay] = iso(p.x0 + .5, p.y0 + .5), [bx, by] = iso(p.x1 + .5, p.y1 + .5);
-    const x = ax + (bx - ax) * k, y = ay + (by - ay) * k - 18 - Math.sin(k * Math.PI) * 12;
+    const at = kk => p.fall ? [bx + (p.jx || 0) * (1 - kk) * 0 , by - 14 - (1 - kk) * 150] : [ax + (bx - ax) * kk, ay + (by - ay) * kk - 18 - Math.sin(kk * Math.PI) * 12];
+    const [x, y] = at(k); const [x2, y2] = at(Math.max(0, k - 0.12));
     const col = { fire: '#ff8a3c', frost: '#8fe0ff', dark: '#b06cff', orb: '#fff2a0', bolt: '#bfe6ff', spore: '#b5ff6a', flask: '#6ee06e', cannon: '#333' }[p.kind];
-    if (p.kind === 'arrow') { const ang = Math.atan2(by - ay, bx - ax); ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-9, -1, 14, 2); ctx.fillStyle = '#ccc'; ctx.fillRect(4, -2, 4, 4); ctx.restore(); return; }
-    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, p.kind === 'cannon' ? 5 : 4, 0, 7); ctx.fill(); ctx.restore();
+    if (p.kind === 'arrow') {
+      const ang = Math.atan2(y - y2, x - x2); ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
+      ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = '#8a6a3c'; ctx.fillRect(-11, -1, 13, 2); ctx.fillStyle = '#e9e2cf'; ctx.fillRect(-12, -3, 4, 2); ctx.fillRect(-12, 1, 4, 2); ctx.fillStyle = '#d8dde0'; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(1, -3); ctx.lineTo(1, 3); ctx.fill(); ctx.restore(); return;
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 4; i >= 1; i--) { const [tx, ty] = at(Math.max(0, k - i * 0.05)); ctx.globalAlpha = 0.14 * (5 - i); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(tx, ty, 2.5 + (5 - i) * 0.6, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; const pul = 1 + 0.2 * Math.sin((tt || 0) * 22);
+    if (p.kind === 'orb') { const g = ctx.createRadialGradient(x, y, 0, x, y, 11 * pul); g.addColorStop(0, '#fff'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(255,220,120,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 11 * pul, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 7); ctx.fill(); }
+    else { ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, p.kind === 'cannon' ? 5 : 4, 0, 7); ctx.fill(); }
+    ctx.restore();
   }
   // 적 추적 가이드: 아군 -> 현재 타겟 포물선 광선 (가산 합성, 꼬리는 투명 -> 타겟 쪽으로 밝아짐, 흐르는 빛 입자)
   drawGuides(S, tt) {
