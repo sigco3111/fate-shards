@@ -46,6 +46,8 @@ export function buildWaves(r, s) {
 }
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+export const ETHER_GATHER = new Set(['힐러', '알케미스트', '클레릭', '프리스트']);
+export const etherCost = s => s.ec ?? Math.round(s.cd * 2.2 + (s.r ? 4 : 0) + (s.k === 'summon' ? 10 : 0));
 export class Battle {
   constructor(allies, stageInfo, opts = {}) {
     this.units = allies.slice(); this.fx = []; this.proj = []; this.pop = []; this.t = 0; this.wave = -1; this.waves = stageInfo.waves; this.p = stageInfo.p; this.boss = stageInfo.boss;
@@ -53,6 +55,7 @@ export class Battle {
     this.occ = Array.from({ length: GY }, () => Array(GX).fill(null));
     for (const u of this.units) { this.occ[u.y][u.x] = u; u.hx = u.x; u.hy = u.y; }
     this.rand = mulberry(opts.seed || 1234);
+    const na = this.units.filter(u => u.team === 'a').length; this.etherMax = 60 + na * 12; this.ether = this.etherMax * 0.6;
   }
   get allies() { return this.units.filter(u => u.team === 'a' && !u.dead); }
   get enemies() { return this.units.filter(u => u.team === 'e' && !u.dead); }
@@ -77,6 +80,8 @@ export class Battle {
     if (this.wave < 0 || (this.enemies.length === 0 && this.wave < this.waves.length - 1)) {
       this.waveDelay -= dt; if (this.waveDelay <= 0) { this.spawnWave(); this.waveDelay = 1.0; }
     }
+    // 에테르: 부대 공유 자원. 기본 회복 + 에테르 모으기 패시브 보유 직업
+    { let g = 0.8; for (const a of this.allies) if (!a.summon && ETHER_GATHER.has(a.ko)) g += 0.9; this.ether = Math.min(this.etherMax, this.ether + g * dt); }
     for (const u of this.units) if (!u.dead) this.tick(u, dt); else u.deadT += dt;
     this.units = this.units.filter(u => !(u.dead && u.deadT > 1.6));
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < (f.dur || 1.2));
@@ -263,7 +268,8 @@ export class Battle {
   // 스킬 실행
   trySkill(u, foes) {
     const s = u.sk, fr = this.friends(u);
-    const castAt = (fn, tgt) => { u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
+    const ec = u.team === 'a' ? etherCost(s) : 0; if (this.ether < ec) { u.noEther = true; return false; } u.noEther = false;
+    const castAt = (fn, tgt) => { this.ether -= ec; u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
     const K = s.k;
     if (K === 'heal') { const a = fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 1, 15, u); }, a); }
     if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
