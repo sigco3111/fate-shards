@@ -1,5 +1,5 @@
 import { initScrollbars } from './scrollbar.js'; initScrollbars();
-import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, LORE, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
 import { Battle, buildWaves, buildDeep, buildArena, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS, SEEN } from './battle.js';
@@ -156,10 +156,10 @@ function renderMap() {
     content.append(ap); }
   { G.seen = G.seen || []; let ch = false; for (const k of SEEN) if (!G.seen.includes(k)) { G.seen.push(k); ch = true; } if (params.get('all')) for (const k of Object.keys(ENEMY)) if (!G.seen.includes(k)) G.seen.push(k); if (ch) persist();
     const keys = Object.keys(ENEMY), got = keys.filter(k => G.seen.includes(k)).length;
-    const bp = h('div', { class: 'panel' }, h('b', {}, '적 도감'), h('div', { class: 'hint' }, `만난 적 ${got}/${keys.length}. 이름과 기본 능력, 특성이 기록돼요.`));
+    const bp = h('div', { class: 'panel' }, h('b', {}, '적 도감'), h('div', { class: 'hint' }, `만난 적 ${got}/${keys.length}. 이름과 기본 능력, 특성이 기록돼요. 카드를 누르면 설명이 나와요.`));
     const grid = h('div', { class: 'bestiary' });
     for (const k of keys) { const t = ENEMY[k], seen = G.seen.includes(k);
-      grid.append(h('div', { class: 'be' + (seen ? '' : ' un') }, seen ? spriteThumb('e-' + (t.spr || k), 44) : h('div', { class: 'qq' }, '?'), h('b', {}, seen ? t.ko : '???'), seen ? h('small', {}, `HP ${t.hp} · 공 ${t.atk} · 방 ${t.def}`) : null, seen && t.tr && t.tr.length ? h('small', { class: 'tr' }, t.tr.map(x => TRAIT_KO[x] || x).join(' · ')) : null)); }
+      grid.append(h('div', { class: 'be' + (seen ? '' : ' un'), onclick: () => toast(seen ? (LORE[k] || t.ko) : '아직 만나지 못한 적이에요') }, seen ? spriteThumb('e-' + (t.spr || k), 44) : h('div', { class: 'qq' }, '?'), h('b', {}, seen ? t.ko : '???'), seen ? h('small', {}, `HP ${t.hp} · 공 ${t.atk} · 방 ${t.def}`) : null, seen && t.tr && t.tr.length ? h('small', { class: 'tr' }, t.tr.map(x => TRAIT_KO[x] || x).join(' · ')) : null)); }
     bp.append(grid); content.append(bp); }
   if (selRegion >= 0) setTimeout(() => $('.region:not(.locked) .stages')?.scrollIntoView?.({ block: 'nearest' }), 0);
 }
