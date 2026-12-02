@@ -117,3 +117,5 @@ export const power = (r, s) => r * STAGES_PER_REGION + s;
 export const enemyMult = p => 1 + 0.06 * p + 0.0002 * p * p;
 export const stageReward = (p, first, nW = 3) => Math.round((60 + 22 * p) * (first ? 2.2 : 1) * Math.max(1, nW / 3));
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
+// 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
+for (const c of CLASSES) if (['힐러', '알케미스트', '클레릭', '프리스트'].includes(c.ko)) c.sk.d += ' · 패시브: 공명 모으기';

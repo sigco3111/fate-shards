@@ -4,7 +4,7 @@ import { CLASSES } from '../js/data.js';
 let bad = 0;
 const chk = (b, tag) => { for (const u of b.units) for (const k of ['hp', 'maxhp', 'atk', 'def', 'x', 'y', 'lv']) if (!Number.isFinite(u[k])) { bad++; console.log('BAD unit', tag, u.ko, k, u[k]); }
   for (const p of b.pop) if (p.txt !== undefined && /NaN|undefined/.test(String(p.txt))) { bad++; console.log('BAD pop', tag, p.txt); }
-  if (!Number.isFinite(b.ether)) { bad++; console.log('BAD ether', tag); } };
+  if (!Number.isFinite(b.reson)) { bad++; console.log('BAD reson', tag); } };
 for (const [r, s] of [[0, 3], [4, 5], [9, 2]]) {
   const party = CLASSES.slice(0, 8).map((c, i) => allyFromRoster(c, 20, 1 + i % 4, 12 + Math.floor(i / 4), null));
   const party2 = CLASSES.slice(8, 16).map((c, i) => allyFromRoster(c, 20, 1 + i % 4, 12 + Math.floor(i / 4), null));

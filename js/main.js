@@ -152,7 +152,7 @@ function buildCards(b) {
   }
 }
 function updCards() {
-  for (const c of battleRun.cards) { const u = c.u; c.card.classList.toggle('dead', u.dead); c.hp.style.width = Math.max(0, u.hp / u.maxhp * 100) + '%'; const rdy = !u.dead && u.cdS <= 0; c.sk.classList.toggle('rdy', rdy); c.sk.classList.toggle('noeth', !u.dead && u.cdS <= 0 && !!u.noEther); c.skI.style.width = (u.cdS > 0 ? Math.min(100, u.cdS / u.sk.cd * 100) : 0) + '%'; }
+  for (const c of battleRun.cards) { const u = c.u; c.card.classList.toggle('dead', u.dead); c.hp.style.width = Math.max(0, u.hp / u.maxhp * 100) + '%'; const rdy = !u.dead && u.cdS <= 0; c.sk.classList.toggle('rdy', rdy); c.sk.classList.toggle('noreson', !u.dead && u.cdS <= 0 && !!u.noReson); c.skI.style.width = (u.cdS > 0 ? Math.min(100, u.cdS / u.sk.cd * 100) : 0) + '%'; }
   // 소환수 카드는 생략
 }
 function finish(b) {
@@ -175,7 +175,7 @@ function loop(ts) {
   const dt = Math.min(0.1, (ts - last) / 1000 || 0.016); last = ts;
   if (battleRun && !bscr.classList.contains('hidden')) {
     const b = battleRun.b; const sp = G.speed || 1; let rem = dt * sp; while (rem > 0) { const d = Math.min(1 / 30, rem); b.update(d); rem -= d; if (b.result) break; }
-    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`; eBar.firstChild.style.width = Math.round(b.ether / b.etherMax * 100) + '%'; eBar.lastChild.textContent = `에테르 ${Math.floor(b.ether)}/${b.etherMax}`;
+    br.frame(b, ts / 1000); for (const n of b.sfx.splice(0)) sfx(n); updCards(); hudW.textContent = `웨이브 ${Math.max(1, b.wave + 1)}/${b.waves.length} · 적 ${b.enemies.length}`; eBar.firstChild.style.width = Math.round(b.reson / b.resonMax * 100) + '%'; eBar.lastChild.textContent = `공명 ${Math.floor(b.reson)}/${b.resonMax}`;
     if (b.announce) { banner.textContent = b.announce.txt; banner.classList.toggle('on', b.announce.t < 1.2); } else banner.classList.remove('on');
     if (b.result && !battleRun.rewarded) { sfx(b.result === 'win' && !battleRun.quit ? 'win' : 'lose'); finish(b); }
   }
