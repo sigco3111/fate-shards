@@ -178,3 +178,6 @@
 
 ## 12/3 00:03 홈 화면 추가(PWA 매니페스트)
 - manifest.json(세로 고정, 전체화면), 아이콘 192/512(title.jpg 크롭), apple-touch-icon 추가. 서비스워커/오프라인 캐시는 없음(의도적으로 보류: 캐시 꼬임 위험). 실기기 설치 동작은 미검증.
+
+## 12/3 00:17 진동 피드백
+- sfx 경로에 navigator.vibrate 연결(boom 40ms, skill 12ms, 승/패 패턴). 소리 끔과 연동(muted면 무시). iOS Safari는 vibrate 미지원이라 무동작. 실기기 미검증, 예외는 try로 무시.
