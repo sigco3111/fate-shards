@@ -2,7 +2,7 @@
 import { PFX } from './pfxmeta.js';
 import { applyEquip } from './items.js';
 import { COND, ensureSlots, defaultSlots } from './macro.js';
-import { GX, GY, GCD_TIME, CLS, CLASSES, skillsFor, ENEMY, lvMult, derive, DEF_CAP, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
+import { GX, GY, GCD_TIME, CLS, CLASSES, skillsFor, ENEMY, lvMult, derive, DEF_CAP, enemyMult, enemyAtkMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
 // 평타 휘두르기 이펙트(클래스 스프라이트 id별). 배열이면 번갈아 사용
@@ -39,20 +39,20 @@ export function buildArena(rank, avgLv, seed) {
 }
 export const SEEN = new Set();
 export function enemyUnit(kind, p, x, y, boss = 0, elite = 0) {
-  const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
+  const t = ENEMY[kind], em = enemyMult(p), ema = enemyAtkMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : (elite ? 1.7 : 1), atkm = boss ? 1.25 : (elite ? 1.2 : 1);
-  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : (elite ? 1.2 : 1), boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6;
-  u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * em * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
+  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * ema * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : (elite ? 1.2 : 1), boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6; if (p >= 80) { u.pas = { ign: (globalThis.LIGN ?? 0.15) * Math.max(0, Math.min(31, p - 80)) / 31, heal: 0, gath: 0, vamp: 0 }; } // 후반 적 방어 관통 램프(22:25, p80→p111에서 0→30%)
+  u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * ema * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
 }
 export function buildWaves(r, s) {
   const reg = REGIONS[r], p = r * STAGES_PER_REGION + s, boss = s === STAGES_PER_REGION - 1;
   const rnd = mulberry(r * 97 + s * 13 + 5);
   const waves = [], nW = Math.min(36, 3 + Math.floor(p * 0.2)) + (boss ? 2 : 0);
   for (let w = 0; w < nW; w++) {
-    const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
+    const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(p >= 80 ? (globalThis.LCNT ?? 13) : 10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
     const list = [];
     const kindW = w > 0 && !last && !mid && p >= 4 ? (w % 6 === 3 ? 'elite' : (w % 6 === 1 && p >= 8 ? 'swarm' : '')) : '';
-    const n2 = kindW === 'elite' ? Math.max(2, Math.ceil(cnt / 2.5)) : kindW === 'swarm' ? Math.min(12, Math.ceil(cnt * 1.5)) : cnt;
+    const n2 = kindW === 'elite' ? Math.max(2, Math.ceil(cnt / 2.5)) : kindW === 'swarm' ? Math.min(p >= 80 ? (globalThis.LCNT ?? 13) + 2 : 12, Math.ceil(cnt * 1.5)) : cnt;
     for (let i = 0; i < n2; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0, elite: kindW === 'elite' ? 1 : 0 });
     if (boss && last) list.unshift({ kind: reg.boss[0], boss: reg.boss[1] });
     else if (mid || (w > 0 && w % 10 === 9)) list.unshift({ kind: reg.boss[0], boss: Math.max(0.6, reg.boss[1] * 0.55) });

@@ -9,7 +9,7 @@ const OWN = {}; CLASSES.forEach((c, i) => OWN[c.id] = Math.max(1, Math.min(99, L
 const condOwn = OWNED_DEFAULT();
 const CAP = 30; // cleared 48+ 이면 용량 30
 const lcg = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-const form = autoFormation(OWN, CAP), units = form.map(f => CLS[f.id]);
+const form = autoFormation(OWN, CAP, +(process.env.MU || 12)), units = form.map(f => CLS[f.id]);
 const inv = []; { const r = lcg(7); for (let i = 0; i < 10; i++) for (const sl of ['w', 'a', 'c']) inv.push(rollItem(5 + (i % 3), sl, r)); }
 const byUid = Object.fromEntries(inv.map(i => [i.uid, i]));
 const EQ = autoEquip(units, inv);
