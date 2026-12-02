@@ -1,5 +1,6 @@
 import { GX, GY, inForm } from './data.js';
 export const TW = 64, TH = 32, SPR_H = 52;
+export const UP_CAP = 1.55;   // 작은 도트 스프라이트는 이 배율 이상 확대하지 않음 (픽셀 크기 통일)
 export const CW = 540, CH = 352;           // 캔버스 논리 해상도
 let CAMX = 0, CAMY = 0;                   // 카메라 오프셋(픽셀)
 const OX = CW / 2, OY = 70;                // 보드 기준점
@@ -24,7 +25,7 @@ export function drawSprite(ctx, id, anim, t, x, y, o = {}) {
   let a = m.anims[anim]; if (!a) { anim = 'idle'; a = m.anims.idle; }
   let f = a.loop ? Math.floor(t * a.fps) % a.n : Math.min(a.n - 1, Math.floor(o.prog != null ? o.prog * a.n : t * a.fps));
   if (o.frame != null) f = o.frame % a.n;
-  const sc = (o.h || SPR_H) / m.bodyH * (o.scale || 1);
+  const sc = (o.h ? o.h / m.bodyH : Math.min(SPR_H / m.bodyH, UP_CAP)) * (o.scale || 1);
   const flip = (o.face || 1) * (m.dx >= 0 ? 1 : -1) < 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -sc : sc, sc); ctx.imageSmoothingEnabled = false;
   if (o.alpha != null) ctx.globalAlpha = o.alpha;
@@ -107,7 +108,7 @@ export class Renderer {
     if (u.shield > 0) { ctx.strokeStyle = 'rgba(120,200,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy - 14 + fy, 15 * u.scale, 20 * u.scale, 0, 0, 7); ctx.stroke(); }
     if (u.stun > 0) { ctx.fillStyle = '#ffe066'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', cx + Math.sin(tt * 8) * 6, cy - 54 * u.scale + fy); }
     if (u.taunt) { ctx.fillStyle = '#ff6060'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', cx, cy - 56 * u.scale + fy); }
-    if (u.state !== 'dead') { const by = cy - SPR_H * u.scale - 8 + fy; const w = u.boss ? 44 : 26; this.bar(cx, by, w, u.hp / u.maxhp, u.team === 'a' ? (u.summon ? '#6fe0ff' : '#5fe07a') : '#ff5a5a', 'rgba(0,0,0,.65)', u.boss ? 5 : 3); if (u.shield > 0) this.bar(cx, by - 4, w, u.shield / u.maxhp, '#8fd4ff', 'rgba(0,0,0,0)', 2); }
+    if (u.state !== 'dead') { const mm = Assets.meta[u.sprite]; const bh = mm ? Math.min(SPR_H, mm.bodyH * UP_CAP) : SPR_H; const by = cy - bh * u.scale - 8 + fy; const w = u.boss ? 44 : 26; this.bar(cx, by, w, u.hp / u.maxhp, u.team === 'a' ? (u.summon ? '#6fe0ff' : '#5fe07a') : '#ff5a5a', 'rgba(0,0,0,.65)', u.boss ? 5 : 3); if (u.shield > 0) this.bar(cx, by - 4, w, u.shield / u.maxhp, '#8fd4ff', 'rgba(0,0,0,0)', 2); }
   }
   drawFx(f) {
     const ctx = this.ctx;
