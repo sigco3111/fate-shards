@@ -1,5 +1,5 @@
 import { PFX } from './pfxmeta.js';
-import { GX, GY, inForm } from './data.js';
+import { GX, GY, inForm, TRAIT_KO } from './data.js';
 export const TW = 64, TH = 32, SPR_H = 52;
 export const UP_CAP = 1.55;   // 작은 도트 스프라이트는 이 배율 이상 확대하지 않음 (픽셀 크기 통일)
 export const CW = 540, CH = 352;           // 캔버스 논리 해상도
@@ -109,11 +109,14 @@ export class Renderer {
     ctx.fillStyle = `rgba(0,0,0,${0.28 * alpha})`; ctx.beginPath(); ctx.ellipse(cx, cy + 2, 14 * u.scale, 5.5 * u.scale, 0, 0, 7); ctx.fill();
     if (u.castFlash > 0) u.castFlash -= 0.016;
     o.alpha = alpha; o.t = tt;
+    if (u.hidden) ctx.globalAlpha = 0.35;
     drawSprite(ctx, u.sprite, anim, u.state === 'move' || anim === 'idle' || anim === 'run' ? tt + u.uid * 0.37 : u.st, cx + ox, cy + oy + fy + 4, o);
+    ctx.globalAlpha = 1;
     if (u.shield > 0) { ctx.strokeStyle = 'rgba(120,200,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy - 14 + fy, 15 * u.scale, 20 * u.scale, 0, 0, 7); ctx.stroke(); }
     if (u.stun > 0) { ctx.fillStyle = '#ffe066'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', cx + Math.sin(tt * 8) * 6, cy - 54 * u.scale + fy); }
     if (u.taunt) { ctx.fillStyle = '#ff6060'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', cx, cy - 56 * u.scale + fy); }
     if (u.state !== 'dead') { const mm = Assets.meta[u.sprite]; const bh = mm ? Math.min(SPR_H, mm.bodyH * UP_CAP) : SPR_H; const by = cy - bh * u.scale - 8 + fy; const w = u.boss ? 44 : 26; this.bar(cx, by, w, u.hp / u.maxhp, u.team === 'a' ? (u.summon ? '#6fe0ff' : '#5fe07a') : '#ff5a5a', 'rgba(0,0,0,.65)', u.boss ? 5 : 3); if (u.shield > 0) this.bar(cx, by - 4, w, u.shield / u.maxhp, '#8fd4ff', 'rgba(0,0,0,0)', 2); }
+    if (u.tr && u.tr.length && u.state !== 'dead') { const mm2 = Assets.meta[u.sprite]; const bh2 = mm2 ? Math.min(SPR_H, mm2.bodyH * UP_CAP) : SPR_H; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd0ff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; const tx = u.tr.map(k => TRAIT_KO[k]).join('/'); const ty = cy - bh2 * u.scale - 13 + fy; ctx.strokeText(tx, cx, ty); ctx.fillText(tx, cx, ty); }
   }
   drawFx(f) {
     const ctx = this.ctx;

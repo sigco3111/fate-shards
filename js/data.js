@@ -60,7 +60,21 @@ export const CLASSES = [
 ];
 export const CLS = Object.fromEntries(CLASSES.map(c => [c.id, c]));
 // 적: 보병형 템플릿 (hp, atk, def, aspd, rng, mv)
+export const TRAIT_KO = { stealth: '은신', magnull: '마법 무효', reflect: '마법 반사', summoner: '소환', revive: '부활', regen: '재생', aoe: '광역 공격', poison: '독', armored: '중갑' };
 export const ENEMY = {
+ // 특성 변종 (기존 스프라이트 재사용, 화면에 특성 표시)
+ shade:{ko:'그림자',spr:'ghost',hp:90,atk:15,def:1,aspd:1.1,rng:1.5,mv:2.0,fly:1,tr:['stealth']},
+ stalker:{ko:'은신 암살자',spr:'goblin',hp:100,atk:17,def:2,aspd:0.8,rng:1.5,mv:2.3,tr:['stealth']},
+ ward_spirit:{ko:'수호령',spr:'ghost',hp:130,atk:14,def:2,aspd:1.3,rng:3.5,mv:1.4,proj:'dark',fly:1,tr:['magnull']},
+ mirror_mage:{ko:'거울 마법사',spr:'mage_frost',hp:120,atk:19,def:2,aspd:1.4,rng:4.5,mv:1.3,proj:'frost',tr:['reflect']},
+ necro_adept:{ko:'사령 술사',spr:'mage',hp:140,atk:17,def:3,aspd:1.5,rng:4.5,mv:1.2,proj:'dark',tr:['summoner']},
+ revenant:{ko:'되살아난 병사',spr:'skeleton',hp:130,atk:16,def:4,aspd:1.0,rng:1.5,mv:1.5,tr:['revive']},
+ troll:{ko:'트롤',spr:'orc',hp:260,atk:18,def:6,aspd:1.2,rng:1.5,mv:1.3,tr:['regen']},
+ ogre:{ko:'오우거',spr:'golem',hp:300,atk:20,def:8,aspd:1.5,rng:1.5,mv:1.0,tr:['aoe']},
+ venom_spider:{ko:'독거미',spr:'spider',hp:110,atk:13,def:2,aspd:0.8,rng:1.5,mv:2.0,tr:['poison']},
+ iron_golem:{ko:'강철 골렘',spr:'golem',hp:360,atk:19,def:20,aspd:1.5,rng:1.5,mv:0.9,tr:['armored']},
+ lava_slime:{ko:'용암 슬라임',spr:'slime_red',hp:120,atk:14,def:2,aspd:1.3,rng:1.5,mv:1.1,tr:['regen','aoe']},
+ bone_lord:{ko:'해골 대장',spr:'skeleton',hp:200,atk:19,def:7,aspd:1.0,rng:1.5,mv:1.5,tr:['revive','summoner']},
  rat:{ko:'들쥐',hp:60,atk:9,def:0,aspd:0.8,rng:1.5,mv:2.2},
  bat:{ko:'박쥐',hp:50,atk:10,def:0,aspd:0.9,rng:1.5,mv:2.4,fly:1},
  slime_green:{ko:'초록 슬라임',hp:90,atk:9,def:1,aspd:1.3,rng:1.5,mv:1.1},
@@ -95,18 +109,18 @@ export const ENEMY = {
 export const REGIONS = [
  {ko:'시작의 초원',   pool:['rat','slime_green','goblin','mushroom_red'], boss:['orc_chieftain',1.0], th:{top:'#5d9a4a',alt:'#68a654',l:'#3d6b34',r:'#2f5429',bg:['#9cd3e8','#d7efd0']}},
  {ko:'속삭이는 숲',   pool:['goblin','spider','mushroom_red','rat','bat'], boss:['hobgoblin',1.6], th:{top:'#3f7f4e',alt:'#478a56',l:'#285438',r:'#1f4430',bg:['#6fa38a','#b6d9b8']}},
- {ko:'붉은 모래 평원',pool:['scorpion','scorpion_red','rat','hobgoblin','bat'], boss:['trex',1.0], th:{top:'#cf9a5e',alt:'#d8a56a',l:'#94683a',r:'#7a5530',bg:['#f4c27a','#f7e0b0']}},
- {ko:'버섯 동굴',     pool:['mushroom_red','mushroom_blue','mushroom_purple','slime_purple','bat'], boss:['mushroom_purple',2.0], th:{top:'#6b5a8a',alt:'#75649a',l:'#45385e',r:'#372d4c',bg:['#2f2548','#5b4a78']}},
- {ko:'얼어붙은 호수', pool:['slime_blue','mage_frost','skeleton','bat','eye'], boss:['mage_frost',1.8], th:{top:'#a9d6ea',alt:'#b8e0f0',l:'#6f9db4',r:'#5a8499',bg:['#a8d0ee','#eaf6ff']}},
- {ko:'잊힌 묘지',     pool:['skeleton','ghost','knight','bat','rat'], boss:['dark_knight',1.2], th:{top:'#7c8590',alt:'#868f9a',l:'#4d535c',r:'#3d434b',bg:['#3a3f56','#77809a']}},
- {ko:'거미 둥지',     pool:['spider','spider','scorpion','bat','slime_purple'], boss:['spider',2.4], th:{top:'#6b5b4b',alt:'#756453',l:'#443a2e',r:'#362e24',bg:['#2d2a2a','#59504a']}},
- {ko:'폐허의 성채',   pool:['knight','skeleton','orc','hobgoblin','mage'], boss:['golem',1.2], th:{top:'#9a8f7e',alt:'#a59a88',l:'#645c4f',r:'#514a40',bg:['#7a86a8','#c7c4bc']}},
- {ko:'용암 협곡',     pool:['slime_red','scorpion_red','golem_magma','mage','bat','orc'], boss:['golem_magma',1.3], th:{top:'#7a4a3a',alt:'#865240',l:'#4a2a22',r:'#3a2019',bg:['#5a1c14','#d86a2c']}},
- {ko:'안개 늪',       pool:['slime_green','ghost','skeleton','eye','mushroom_blue'], boss:['ghost',2.4], th:{top:'#5b7a64',alt:'#648470',l:'#38503f',r:'#2c4032',bg:['#4c6a62','#9bb7a5']}},
- {ko:'수정 광산',     pool:['golem','mimic','slime_purple','orc','eye','mage'], boss:['mimic_gold',1.6], th:{top:'#6a7fb0',alt:'#7489bc',l:'#43557f',r:'#344368',bg:['#202a52','#5f7bd0']}},
- {ko:'하늘 신전',     pool:['knight','mage','eye','ghost','golem','mage_frost'], boss:['knight',1.9], th:{top:'#d9d3b8',alt:'#e4ddc2',l:'#a39c80',r:'#8a8468',bg:['#8fc2f0','#fff3cf']}},
- {ko:'어둠의 회랑',   pool:['dark_knight','ghost','skeleton','mage','mimic','orc'], boss:['dark_knight',1.5], th:{top:'#4a3f5a',alt:'#524665',l:'#2b2436',r:'#221c2b',bg:['#120d1c','#3a2a52']}},
- {ko:'운명의 심연',   pool:['dark_knight','golem_magma','trex','mage','ghost','mimic_gold'], boss:['trex',1.7], th:{top:'#3a3f6e',alt:'#444a7c',l:'#232748',r:'#1a1d38',bg:['#07071a','#2a1f5a']}},
+ {ko:'붉은 모래 평원',pool:['scorpion','scorpion_red','rat','hobgoblin','bat','venom_spider','stalker'], boss:['trex',1.0], th:{top:'#cf9a5e',alt:'#d8a56a',l:'#94683a',r:'#7a5530',bg:['#f4c27a','#f7e0b0']}},
+ {ko:'버섯 동굴',     pool:['mushroom_red','mushroom_blue','mushroom_purple','slime_purple','bat','necro_adept'], boss:['mushroom_purple',2.0], th:{top:'#6b5a8a',alt:'#75649a',l:'#45385e',r:'#372d4c',bg:['#2f2548','#5b4a78']}},
+ {ko:'얼어붙은 호수', pool:['slime_blue','mage_frost','skeleton','bat','eye','mirror_mage','revenant'], boss:['mage_frost',1.8], th:{top:'#a9d6ea',alt:'#b8e0f0',l:'#6f9db4',r:'#5a8499',bg:['#a8d0ee','#eaf6ff']}},
+ {ko:'잊힌 묘지',     pool:['skeleton','ghost','knight','bat','rat','revenant','shade','necro_adept'], boss:['dark_knight',1.2], th:{top:'#7c8590',alt:'#868f9a',l:'#4d535c',r:'#3d434b',bg:['#3a3f56','#77809a']}},
+ {ko:'거미 둥지',     pool:['spider','spider','scorpion','bat','slime_purple','venom_spider','shade'], boss:['spider',2.4], th:{top:'#6b5b4b',alt:'#756453',l:'#443a2e',r:'#362e24',bg:['#2d2a2a','#59504a']}},
+ {ko:'폐허의 성채',   pool:['knight','skeleton','orc','hobgoblin','mage','troll','iron_golem','ward_spirit'], boss:['golem',1.2], th:{top:'#9a8f7e',alt:'#a59a88',l:'#645c4f',r:'#514a40',bg:['#7a86a8','#c7c4bc']}},
+ {ko:'용암 협곡',     pool:['slime_red','scorpion_red','golem_magma','mage','bat','orc','lava_slime','ogre','troll'], boss:['golem_magma',1.3], th:{top:'#7a4a3a',alt:'#865240',l:'#4a2a22',r:'#3a2019',bg:['#5a1c14','#d86a2c']}},
+ {ko:'안개 늪',       pool:['slime_green','ghost','skeleton','eye','mushroom_blue','shade','ward_spirit','necro_adept'], boss:['ghost',2.4], th:{top:'#5b7a64',alt:'#648470',l:'#38503f',r:'#2c4032',bg:['#4c6a62','#9bb7a5']}},
+ {ko:'수정 광산',     pool:['golem','mimic','slime_purple','orc','eye','mage','iron_golem','ogre','mirror_mage'], boss:['mimic_gold',1.6], th:{top:'#6a7fb0',alt:'#7489bc',l:'#43557f',r:'#344368',bg:['#202a52','#5f7bd0']}},
+ {ko:'하늘 신전',     pool:['knight','mage','eye','ghost','golem','mage_frost','ward_spirit','troll','bone_lord'], boss:['knight',1.9], th:{top:'#d9d3b8',alt:'#e4ddc2',l:'#a39c80',r:'#8a8468',bg:['#8fc2f0','#fff3cf']}},
+ {ko:'어둠의 회랑',   pool:['dark_knight','ghost','skeleton','mage','mimic','orc','bone_lord','shade','ogre'], boss:['dark_knight',1.5], th:{top:'#4a3f5a',alt:'#524665',l:'#2b2436',r:'#221c2b',bg:['#120d1c','#3a2a52']}},
+ {ko:'운명의 심연',   pool:['dark_knight','golem_magma','trex','mage','ghost','mimic_gold','bone_lord','iron_golem','mirror_mage','ward_spirit'], boss:['trex',1.7], th:{top:'#3a3f6e',alt:'#444a7c',l:'#232748',r:'#1a1d38',bg:['#07071a','#2a1f5a']}},
 ];
 export const STAGES_PER_REGION = 8;
 export const MAX_LV = 99;

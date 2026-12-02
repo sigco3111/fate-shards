@@ -29,7 +29,7 @@ export function allyFromRoster(cls, lv, x, y, macro, skills, equip) { const u = 
 export function enemyUnit(kind, p, x, y, boss = 0) {
   const t = ENEMY[kind], em = enemyMult(p), b = boss || 1;
   const hpm = boss ? 3.2 * b : 1, atkm = boss ? 1.25 : 1;
-  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : 1, boss: !!boss, sprite: 'e-' + kind }, 'e', x, y, 1);
+  const u = makeUnit({ ko: t.ko, role: '', hp: t.hp * em * hpm, atk: t.atk * em * atkm, def: t.def * (1 + 0.03 * p), aspd: t.aspd, rng: t.rng, mv: t.mv, proj: t.proj, fly: t.fly, scale: boss ? 1.25 + 0.15 * b : 1, boss: !!boss, sprite: 'e-' + (t.spr || kind) }, 'e', x, y, 1); u.tr = t.tr || []; if (u.tr.includes('armored')) { u.def *= 1.8; } if (u.tr.includes('stealth')) u.hidden = true; u.sumT = 6;
   u.maxhp = Math.round(t.hp * em * hpm); u.hp = u.maxhp; { const ds = derive({ ko: t.ko, atk: t.atk * em * atkm, def: t.def, mv: t.mv, proj: t.proj, rng: t.rng }, 1, 1, true); u.atk = ds.atk; u.mag = ds.mag; u.isMag = ds.isMag; u.mdef = t.def * (1 + 0.03 * p) * (ds.isMag ? 1.3 : 0.6); } return u;
 }
 export function buildWaves(r, s) {
@@ -102,6 +102,11 @@ export class Battle {
     u.st += dt; if (u.flash > 0) u.flash -= dt; if (u.kb > 0) u.kb -= dt;
     if (u.spawnT > 0) { u.spawnT -= dt; return; }
     if (u.life) { u.life -= dt; if (u.life <= 0) { this.kill(u, null, true); return; } }
+    if (u.tr && u.tr.length && u.team === 'e') {
+      if (u.tr.includes('regen') && u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt);
+      if (u.hidden && this.allies.some(a => dist(a, u) <= 2.4)) { u.hidden = false; this.pfx('arcane-blink-in', u.x, u.y, 0.7, null); this.pop.push({ x: u.x, y: u.y, t: 0, txt: '은신 해제', c: '#ffd0ff', ox: 0 }); }
+      if (u.tr.includes('summoner') && (u.sumT -= dt) <= 0 && this.allies.length) { u.sumT = 11; this.summonFor(u); }
+    }
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
     for (const b of u.buffs) b.t -= dt; u.buffs = u.buffs.filter(b => b.t > 0);
     for (const d of u.dots) { d.t -= dt; d.tick -= dt; if (d.tick <= 0) { d.tick += 1; this.hurt(u, d.v, d.src, { dot: true }); if (u.dead) return; } } u.dots = u.dots.filter(d => d.t > 0);
@@ -121,7 +126,7 @@ export class Battle {
     }
     this.think(u);
   }
-  foes(u) { return u.team === 'a' ? this.enemies : this.allies; }
+  foes(u) { return u.team === 'a' ? this.enemies.filter(e => !e.hidden) : this.allies; }
   friends(u) { return u.team === 'a' ? this.allies : this.enemies; }
   condTrue(u, c) {
     if (c === 'self30') return u.hp / u.maxhp <= 0.3;
@@ -161,6 +166,11 @@ export class Battle {
     if (kind === 'hp') { for (const a of this.allies) { this.heal(a, a.maxhp * 0.35); this.pfx('holy-heal-aoe', a.x, a.y, 0.7, null); } this.sfx.push('skill'); return true; }
     if (kind === 'res') { this.reson = Math.min(this.resonMax, this.reson + this.resonMax * 0.5); this.sfx.push('skill'); return true; }
     return false;
+  }
+  summonFor(u) {
+    let n = 0; for (let dy = -2; dy <= 2 && n < 2; dy++) for (let dx = -2; dx <= 2 && n < 2; dx++) { const cx = u.x + dx, cy = u.y + dy; if (!this.freeCell(cx, cy)) continue;
+      const m = enemyUnit(Math.random() < 0.5 ? 'skeleton' : 'rat', this.p, cx, cy, 0); m.maxhp = Math.round(m.maxhp * 0.6); m.hp = m.maxhp; m.spawnT = 0.4; m.face = 1; m.tr = []; this.units.push(m); this.occ[cy][cx] = m; this.pfx('arcane-magic-circle-cast', cx, cy, 0.6, null); n++; }
+    this.pop.push({ x: u.x, y: u.y, t: 0, txt: '소환!', c: '#ffb0ff', ox: 0 });
   }
   castIdx(u, foes, i) {
     if (!u.skl || !u.skl[i]) return false; if (i === 0) return u.cdS <= 0 && this.trySkill(u, foes);
@@ -245,7 +255,9 @@ export class Battle {
     const dmg = this.dmgOf(u, 1);
     if (u.rng > 2.4 || u.proj) {
       this.proj.push({ x0: u.x, y0: u.y, x1: tgt.x, y1: tgt.y, t: 0, dur: Math.max(0.12, dist(u, tgt) * 0.07), kind: u.proj || 'arrow', cb: () => { if (!tgt.dead) this.hurt(tgt, dmg, u, { basic: true }); } });
-    } else this.hurt(tgt, dmg, u, { basic: true });
+    } else { this.hurt(tgt, dmg, u, { basic: true });
+      if (u.tr && u.tr.includes('aoe')) for (const o2 of this.foes(u)) if (o2 !== tgt && Math.hypot(o2.x - tgt.x, o2.y - tgt.y) <= 1.3) this.hurt(o2, dmg * 0.6, u, { noFx: false });
+      if (u.tr && u.tr.includes('poison') && !tgt.dead) tgt.dots.push({ t: 4, tick: 1, v: Math.max(1, Math.round(tgt.maxhp * 0.03)), src: u }); }
     // 힐러 계열: 약한 평타
   }
   // 피해 계산
@@ -253,6 +265,7 @@ export class Battle {
     if (t.dead) return 0;
     const magic = !!(src && src.isMag), df = (magic ? t.mdef : t.def) * this.statMul(t, 'def') * (src && src.pas ? 1 - Math.min(0.8, src.pas.ign) : 1);
     if (!o.pure && !o.dot && t.speed > 1 && this.rand() < Math.min(0.25, (t.speed - 1) * 0.5)) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '회피', c: '#cfe8ff', ox: 0 }); return 0; }
+    if (magic && t.tr && t.tr.includes('magnull') && !o.pure) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '무효', c: '#aab', ox: 0 }); return 0; }
     let dmg = o.pure ? raw : raw * Math.max(1 - DEF_CAP, 100 / (100 + df * 3));
     let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < (src.crit || 0.08)) { dmg *= 1.5; crit = true; }
     dmg = Math.max(1, Math.round(dmg));
@@ -261,6 +274,8 @@ export class Battle {
     this.pop.push({ x: t.x, y: t.y, t: 0, txt: String(dmg), c: t.team === 'a' ? '#ff8080' : (crit ? '#ffe066' : '#ffffff'), big: crit, ox: (this.rand() - 0.5) * 14 });
     this.sfx.push('hit');
     if (!o.noFx) this.hitFx(t, src, o, crit, sh0 > 0 && dmg <= 0);
+    if (magic && t.tr && t.tr.includes('reflect') && !o.reflect && src && !src.dead && dmg > 0) this.hurt(src, dmg * 0.3, t, { pure: true, noFx: true, noCrit: true, reflect: true });
+    if (t.hp <= 0 && t.tr && t.tr.includes('revive') && !t.revived) { t.revived = true; t.hp = Math.round(t.maxhp * 0.4); this.pfx('holy-heal', t.x, t.y, 0.9, null); this.pop.push({ x: t.x, y: t.y, t: 0, txt: '부활!', c: '#ffe066', ox: 0 }); return dmg; }
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
