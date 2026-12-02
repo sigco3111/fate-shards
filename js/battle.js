@@ -46,6 +46,19 @@ export function buildWaves(r, s) {
   }
   return { waves, p, boss };
 }
+// 심연 탑(딥 다크): 지역 한계를 넘는 무한 층. 5층마다 보스. 값은 내 설정(추정)
+export function buildDeep(f) {
+  const p = 14 * STAGES_PER_REGION + f * 3, boss = f % 5 === 0, rnd = mulberry(f * 131 + 7);
+  const pool = [...new Set(REGIONS.flatMap(r => r.pool))], bosses = REGIONS.map(r => r.boss);
+  const nW = Math.min(20, 4 + Math.floor(f / 3)) + (boss ? 1 : 0), waves = [];
+  for (let w = 0; w < nW; w++) {
+    const last = w === nW - 1, cnt = Math.min(10, 4 + Math.floor(f / 6) + Math.floor(w / 6) + (last ? 1 : 0)), list = [];
+    for (let i = 0; i < cnt; i++) list.push({ kind: pool[Math.floor(rnd() * pool.length)], boss: 0 });
+    if (boss && last) { const bb = bosses[Math.floor(rnd() * bosses.length)]; list.unshift({ kind: bb[0], boss: Math.max(1.2, bb[1]) }); }
+    waves.push(list);
+  }
+  return { waves, p, boss };
+}
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export const RESON_GATHER = new Set(['힐러', '알케미스트', '클레릭', '프리스트']);

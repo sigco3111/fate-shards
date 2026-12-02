@@ -1,7 +1,7 @@
 import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ratioOf, capacity, MAX_UNITS, ENEMY, TRAIT_KO, derive, REQS, skillsFor } from './data.js';
 import { SLOTS, rollItem, itemName, itemDesc } from './items.js';
 import { COND, COND_LIST, ACTS, OWNED_DEFAULT, ensureSlots } from './macro.js';
-import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
+import { Battle, buildWaves, buildDeep, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
 import { sfx, isMuted, setMuted } from './audio.js';
@@ -79,6 +79,10 @@ function renderMap() {
     }
     content.append(box);
   });
+  { const open = !!G.clear['6-7'] || params.get('all'), nf = (G.deep || 0) + 1;
+    const dp = h('div', { class: 'panel' }, h('b', {}, '심연 탑'), h('div', { class: 'hint' }, open ? `끝없이 이어지는 층. 5층마다 보스와 장비 보상이 나와요. 최고 기록 ${G.deep || 0}층.` : '지역 7 보스를 쓰러뜨리면 열려요.'));
+    if (open) dp.append(h('div', { class: 'mrow' }, h('span', { style: 'flex:1' }, `${nf}층 도전`), h('button', { class: 'btn gold sm', onclick: () => startDeep(nf) }, '입장')));
+    content.append(dp); }
   if (selRegion >= 0) setTimeout(() => $('.region:not(.locked) .stages')?.scrollIntoView?.({ block: 'nearest' }), 0);
 }
 // 편성
@@ -194,6 +198,24 @@ function buildBattle() {
 }
 function setStance(st) { if (!battleRun) return; for (const u of battleRun.b.allies) u.macro.stance = st; toast({ hold: '전원 제자리 방어', attack: '전원 돌격', kite: '전원 거리 유지' }[st]); }
 function updSpeed() { br.guides = G.guides !== false; $('#gd', bscr).classList.toggle('on', G.guides !== false); for (const b of bscr.querySelectorAll('[data-sp]')) b.classList.toggle('on', +b.dataset.sp === G.speed); $('#rep', bscr).classList.toggle('on', G.repeat); }
+function startDeep(f) {
+  if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
+  const info = buildDeep(f); const allies = G.form.map(x => allyFromRoster(CLS[x.id], G.owned[x.id] || 1, x.x, x.y, G.macros[x.id] ? JSON.parse(JSON.stringify(G.macros[x.id])) : null, skillsFor(CLS[x.id], G.owned), equipOf(x.id)));
+  const b = new Battle(allies, info, { seed: Date.now() & 0xffff });
+  battleRun = { b, r: 13, s: 7, deep: f, rewarded: false, startedAt: performance.now() }; show('battle'); resultEl.classList.add('hidden'); br.resize(); br.setTheme(REGIONS[13].th, 200 + f); updSpeed();
+  hudT.textContent = `심연 ${f}층`; buildCards(b); stats.battles++;
+}
+function finishDeep(b, br_) {
+  br_.rewarded = true; const f = br_.deep, win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 };
+  const p = 14 * 8 + f * 3; let rw = 0, drops = [];
+  if (win) { const first = f > (G.deep || 0); if (first) G.deep = f; rw = Math.round(stageReward(p, first, b.waves.length)); G.odd += rw; G.stats.wins++; if (f % 5 === 0) { const it = rollItem(7, 'wac'[f % 3], Math.random, 1 + (f >= 15 ? 1 : 0)); G.inv.push(it); drops.push(it); } }
+  else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.1 * Math.min(1, b.kills / 6)); G.odd += rw; }
+  persist(); resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
+  const box = h('div', { class: 'box' }, h('h2', { class: win ? 'win' : 'lose' }, win ? '승리!' : (br_.quit ? '전투 포기' : '패배')), h('div', {}, win ? `심연 ${f}층 돌파 (최고 ${G.deep || 0}층)` : '장비와 레벨을 올리고 다시 도전하세요'), h('div', { class: 'rw' }, `오드 ◆ +${fmt(rw)}`));
+  if (drops.length) box.append(h('div', { class: 'hint' }, '획득: ' + drops.map(i => `${itemName(i)} (${itemDesc(i)})`).join(' / ')));
+  box.append(h('div', { class: 'btns' }, h('button', { class: 'btn ghost', onclick: () => { battleRun = null; tab = 'map'; enterHub(); } }, '지도'), h('button', { class: 'btn', onclick: () => startDeep(f) }, '다시'), win ? h('button', { class: 'btn gold', onclick: () => startDeep(f + 1) }, '다음 층') : h('button', { class: 'btn gold', onclick: () => { battleRun = null; tab = 'units'; enterHub(); } }, '강화')));
+  resultEl.append(box);
+}
 function startStage(r, s) {
   if (!G.form.length) { toast('먼저 편성에서 유닛을 배치해 주세요'); tab = 'form'; renderHub(); return; }
   const info = buildWaves(r, s); const allies = G.form.map(f => allyFromRoster(CLS[f.id], G.owned[f.id] || 1, f.x, f.y, G.macros[f.id] ? JSON.parse(JSON.stringify(G.macros[f.id])) : null, skillsFor(CLS[f.id], G.owned), equipOf(f.id)));
@@ -215,7 +237,7 @@ function updCards() {
   // 소환수 카드는 생략
 }
 function finish(b) {
-  const br_ = battleRun; if (br_.rewarded) return; br_.rewarded = true; const p = br_.r * 8 + br_.s; const win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 }; G.stats.battles++;
+  const br_ = battleRun; if (br_.rewarded) return; if (br_.deep) return finishDeep(b, br_); br_.rewarded = true; const p = br_.r * 8 + br_.s; const win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 }; G.stats.battles++;
   let rw = 0, first = false;
   if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first, b.waves.length); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
   if (win && first && br_.s === 7) { const ow = condOwned(); const pool = COND_LIST.filter(c => c[3] > 0 && !ow[c[0]]); if (pool.length) { const c = pool[(br_.r * 7) % pool.length]; ow[c[0]] = 1; setTimeout(() => toast(`보스 보상: 조건 패널 [${c[1]}] 획득!`), 600); } }
