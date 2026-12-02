@@ -121,6 +121,8 @@ function renderMap() {
     const box = h('div', { class: 'region' + (unlocked ? '' : ' locked') });
     box.append(h('div', { class: 'rh', onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; renderHub(); } } }, h('div', { class: 'rt', style: `background-image:url(assets/bg/r${String(r).padStart(2, '0')}.jpg)` }), h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${reg.ko}`), h('div', { class: 'pr' }, unlocked ? `${done}/8` : '🔒')));
     if (selRegion === r && unlocked) {
+      { const pk = [...new Set(reg.pool)], bk = reg.boss[0], seen = G.seen || [];
+        box.append(h('div', { class: 'pool' }, h('small', {}, '등장 적 '), pk.map(k => { const t = ENEMY[k], kn = seen.includes(k); return h('span', { class: 'pe', title: kn ? t.ko : '???' }, kn ? spriteThumb('e-' + (t.spr || k), 26) : h('span', { class: 'pq' }, '?')); }), h('small', {}, ' 보스 '), seen.includes(bk) ? h('span', { class: 'pe boss', title: ENEMY[bk].ko }, spriteThumb('e-' + (ENEMY[bk].spr || bk), 26)) : h('span', { class: 'pe boss' }, h('span', { class: 'pq' }, '?')))); }
       const g = h('div', { class: 'stages' });
       for (let s = 0; s < 8; s++) { const ok = G.clear[r + '-' + s], isCur = r === nr && s === ns, lock = !SV.isUnlocked(G, r, s);
         g.append(h('div', { class: 'st' + (ok ? ' done' : '') + (s === 7 ? ' boss' : '') + (lock ? ' lock' : '') + (isCur ? ' cur' : ''), onclick: () => startStage(r, s) }, `${r + 1}-${s + 1}`, h('small', {}, s === 7 ? '보스' : ok ? '클리어' : '전투'))); }

@@ -221,3 +221,9 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 
 .rh .rt{width:44px;height:44px;flex:none;background-size:cover;background-position:center;border:1px solid #38305c}
 .region.locked .rt{filter:grayscale(1) brightness(.55)}
+
+.pool{display:flex;align-items:center;gap:4px;padding:4px 6px 8px;flex-wrap:wrap}
+.pool small{opacity:.65;font-size:11px}
+.pool .pe{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:1px solid #2a3348;background:#0c1020}
+.pool .pe.boss{border-color:#6b3a3a}
+.pool .pq{opacity:.5}
