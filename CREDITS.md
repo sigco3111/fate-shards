@@ -4,3 +4,4 @@
 - UnitForge sample sprites (OpenGameArt), CC0
 - Ninja Adventure / Ninja Girl free sprites (OpenGameArt), CC0
 Original game assets from Mystery of Fortune 2 are NOT included.
+- UI skin: Kenney Fantasy UI Borders (CC0) 9-slice frames via tools/build_ui.py
