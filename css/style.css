@@ -230,3 +230,5 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 
 .panel.mode{position:relative;padding-left:64px}
 .panel.mode>.rt{position:absolute;left:10px;top:10px;width:44px;height:44px;background-size:cover;background-position:center;border:1px solid #38305c}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+button:focus-visible,select:focus-visible{outline:2px solid #e8c06a;outline-offset:2px}
