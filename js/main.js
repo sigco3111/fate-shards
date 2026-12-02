@@ -1,4 +1,4 @@
-import { CLASSES, CLS, REGIONS, GRID, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY } from './data.js';
+import { CLASSES, CLS, REGIONS, GX, GY, inForm, formCells, lvCost, lvMult, MAX_LV, stageReward, maxParty, ENEMY } from './data.js';
 import { Battle, buildWaves, allyFromRoster, DEFAULT_MACRO, RULE_CONDS, RULE_ACTS } from './battle.js';
 import { Renderer, loadAssets, Assets, spriteThumb, CW, CH, iso } from './render.js';
 import * as SV from './save.js';
@@ -78,17 +78,17 @@ function renderForm() {
   requestAnimationFrame(resizeLoop); fr.setTheme(REGIONS[Math.max(0, Math.min(13, selRegion < 0 ? 0 : selRegion))].th, 3);
   cv.addEventListener('pointerdown', ev => {
     const r = cv.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * CW, py = (ev.clientY - r.top) / r.height * CH; const [x, y] = fr.tileAt(px, py);
-    if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
+    if (x < 0 || y < 0 || x >= GX || y >= GY) return;
     const at = G.form.find(f => f.x === x && f.y === y);
     if (selCls) {
-      if (y < 5) return toast('앞쪽 3줄(파란 칸)에만 배치할 수 있어요');
+      if (!inForm(x, y)) return toast('파란 칸(3열 x 4행)에만 배치할 수 있어요');
       const ex = G.form.find(f => f.id === selCls);
       if (ex) { if (at && at !== ex) { at.x = ex.x; at.y = ex.y; } ex.x = x; ex.y = y; }
       else { if (at) G.form = G.form.filter(f => f !== at); else if (G.form.length >= mx) return toast(`편성은 최대 ${mx}명이에요 (클리어가 늘면 늘어나요)`); G.form.push({ id: selCls, x, y }); }
       selCls = null; renderHub();
     } else if (at) { selUnit = at.id; renderHub(); }
   });
-  const loop = t => { const form = G.form.map(f => ({ fx: f.x, fy: f.y, sprite: f.id, face: -1, scale: 1, state: 'idle', uid: f.x * 9 + f.y, hp: 1, maxhp: 1, team: 'a', shield: 0, flash: 0, stun: 0, st: 0, dead: false, deadT: 0, fly: 0, boss: 0 })); fr.frame({ units: form, fx: [], proj: [], pop: [] }, t / 1000, { deploy: true, hl: selCls ? [] : [] });
+  const loop = t => { const form = G.form.map(f => ({ fx: f.x, fy: f.y, sprite: f.id, face: -1, scale: 1, state: 'idle', uid: f.x * 9 + f.y, hp: 1, maxhp: 1, team: 'a', shield: 0, flash: 0, stun: 0, st: 0, dead: false, deadT: 0, fly: 0, boss: 0 })); fr.frame({ units: form, fx: [], proj: [], pop: [] }, t / 1000, { deploy: true, camFix: true, hl: selCls ? [] : [] });
     formLoop = requestAnimationFrame(loop); }; formLoop = requestAnimationFrame(loop);
 }
 function macroPanel(id) {
@@ -158,7 +158,7 @@ function updCards() {
 function finish(b) {
   const br_ = battleRun; if (br_.rewarded) return; br_.rewarded = true; const p = br_.r * 8 + br_.s; const win = b.result === 'win' && !br_.quit; G.stats = G.stats || { battles: 0, wins: 0 }; G.stats.battles++;
   let rw = 0, first = false;
-  if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
+  if (win) { first = !G.clear[br_.r + '-' + br_.s]; G.clear[br_.r + '-' + br_.s] = 1; rw = stageReward(p, first, b.waves.length); G.odd += rw; G.stats.wins++; } else { rw = Math.round(stageReward(p, false, b.waves.length) * 0.15 * Math.min(1, b.kills / 6)); G.odd += rw; }
   persist();
   const nxt = win && (br_.s < 7 || br_.r < 13) ? [br_.s < 7 ? br_.r : br_.r + 1, br_.s < 7 ? br_.s + 1 : 0] : null;
   resultEl.innerHTML = ''; resultEl.classList.remove('hidden');
@@ -188,7 +188,7 @@ function loop(ts) {
   buildTitle(); buildHub(); buildBattle(); $('#loading').remove(); show('title'); requestAnimationFrame(loop);
   window.__fs = { get G() { return G; }, get run() { return battleRun; }, startStage, enterHub, renderHub, setTab: t => { tab = t; renderHub(); }, save: persist };
   if (params.get('all')) { for (const c of CLASSES) G.owned[c.id] = Math.max(G.owned[c.id] || 0, +params.get('lv') || 10); G.odd = 99999; }
-  if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: i % 4 + 2, y: 5 + Math.floor(i / 4) })); }
+  if (params.get('form') === 'all') { G.form = CLASSES.slice(0, 8).map((c, i) => ({ id: c.id, x: 1 + i % 4, y: GY - 4 + Math.floor(i / 4) })); }
   if (params.get('go')) { const [r, s] = params.get('go').split('-').map(Number); startStage(r, s); }
   else if (params.get('tab')) { tab = params.get('tab'); enterHub(); }
 })();

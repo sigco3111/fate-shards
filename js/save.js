@@ -1,10 +1,11 @@
 import { CLASSES } from './data.js';
 const KEY = 'fate-shards.v1';
-export const defaultSave = () => ({ v: 1, odd: 200, owned: { 'lm-mw3': 1, 'lm-hu2': 1, 'lm-wz': 1, 'lm-fw': 1 }, form: [{ id: 'lm-fw', x: 3, y: 5 }, { id: 'lm-mw3', x: 4, y: 5 }, { id: 'lm-hu2', x: 2, y: 6 }, { id: 'lm-wz', x: 4, y: 6 }], macros: {}, clear: {}, speed: 1, repeat: false, stats: { battles: 0, wins: 0 } });
+export const defaultSave = () => ({ v: 1, odd: 200, owned: { 'lm-mw3': 1, 'lm-hu2': 1, 'lm-wz': 1, 'lm-fw': 1 }, form: [{ id: 'lm-fw', x: 2, y: 12 }, { id: 'lm-mw3', x: 3, y: 12 }, { id: 'lm-hu2', x: 2, y: 13 }, { id: 'lm-wz', x: 3, y: 14 }], macros: {}, clear: {}, speed: 1, repeat: false, stats: { battles: 0, wins: 0 } });
 let mem = null;
 export function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
   if (!s || s.v !== 1) s = defaultSave(); s.owned = s.owned || {}; s.clear = s.clear || {}; s.macros = s.macros || {}; s.form = (s.form || []).filter(f => s.owned[f.id]);
+  { const used = new Set(), ok = f => f.x >= 1 && f.x <= 4 && f.y >= 12 && f.y <= 14; for (const f of s.form) if (ok(f)) used.add(f.x + ',' + f.y); for (const f of s.form) if (!ok(f)) { outer: for (let y = 12; y <= 14; y++) for (let x = 1; x <= 4; x++) if (!used.has(x + ',' + y)) { f.x = x; f.y = y; used.add(x + ',' + y); break outer; } } }
   return s;
 }
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }

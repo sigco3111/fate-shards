@@ -1,9 +1,11 @@
-import { GRID } from './data.js';
+import { GX, GY, inForm } from './data.js';
 export const TW = 64, TH = 32, SPR_H = 52;
 export const CW = 540, CH = 352;           // 캔버스 논리 해상도
-const OX = CW / 2, OY = 70;                // 보드 위쪽 꼭짓점
-export const iso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
-export const unIso = (px, py) => { const a = (px - OX) / (TW / 2), b = (py - OY) / (TH / 2); return [(a + b) / 2 - 0.5 + 0.5, (b - a) / 2 - 0.5 + 0.5]; };
+let CAMX = 0, CAMY = 0;                   // 카메라 오프셋(픽셀)
+const OX = CW / 2, OY = 70;                // 보드 기준점
+export const iso = (x, y) => [OX + (x - y) * TW / 2 - CAMX, OY + (x + y) * TH / 2 - CAMY];
+const rawIso = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2];
+export const unIso = (px, py) => { const a = (px + CAMX - OX) / (TW / 2), b = (py + CAMY - OY) / (TH / 2); return [(a + b) / 2 - 0.5 + 0.5, (b - a) / 2 - 0.5 + 0.5]; };
 const FXN = ['arrow', 'dust_puff', 'explosion', 'fireball', 'frost_shard', 'heal', 'hit_spark', 'level_up', 'lightning', 'magic_circle', 'poison_cloud', 'shield_bubble', 'slash', 'smoke', 'sparkle', 'teleport', 'venom_spit'];
 const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 export const Assets = { units: {}, meta: {}, fx: {}, ready: false };
@@ -48,8 +50,15 @@ export class Renderer {
   resize() { const dpr = Math.min(2.5, window.devicePixelRatio || 1); const w = this.cv.clientWidth || CW; this.k = w / CW; this.cv.width = Math.round(CW * dpr * this.k); this.cv.height = Math.round(CH * dpr * this.k); this.dpr = dpr * this.k; }
   setTheme(th, seed = 1) {
     this.th = th; this.props = [];
-    for (let i = 0; i < 9; i++) { const x = rnd(seed, i) * 8, y = rnd(i, seed + 3) * 8; if (y > 2.2 && y < 5) continue; this.props.push({ x: Math.floor(x), y: Math.floor(y), kind: Math.floor(rnd(seed + i, 9) * 3), r: rnd(i, i) }); }
+    for (let i = 0; i < 26; i++) { const x = rnd(seed, i) * GX, y = rnd(i, seed + 3) * GY; if (y >= GY - 5 && x >= 1 && x < 5) continue; if (x >= 1 && x < 5 && rnd(i, 5) < 0.6) continue; this.props.push({ x: Math.floor(x), y: Math.floor(y), kind: Math.floor(rnd(seed + i, 9) * 3), r: rnd(i, i) }); }
     this.bgCache = null;
+  }
+  cam(S, o, tt) {
+    let cx = 2.5, cy = GY - 3;
+    if (!o.camFix) { const us = S.units.filter(u => !u.dead && u.state !== 'dead'); if (us.length) { let sx = 0, sy = 0; for (const u of us) { sx += u.fx; sy += u.fy; } cx = sx / us.length; cy = sy / us.length; } }
+    const [px, py] = rawIso(cx + .5, cy + .5); const tx = px - CW / 2, ty = py - CH * 0.46;
+    const dt = Math.min(0.1, Math.max(0, tt - (this.lastT || tt))); this.lastT = tt;
+    if (o.camFix || this.camInit !== S) { CAMX = tx; CAMY = ty; this.camInit = o.camFix ? null : S; } else { const k = 1 - Math.pow(0.02, dt); CAMX += (tx - CAMX) * k; CAMY += (ty - CAMY) * k; }
   }
   tileAt(px, py) { const [x, y] = unIso(px, py); return [Math.floor(x), Math.floor(y)]; }
   drawBoard(opts = {}) {
@@ -58,13 +67,14 @@ export class Renderer {
     const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
     ctx.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 7; i++) { const bx = i * 110 - 20, bh = 40 + rnd(i, 4) * 40; ctx.beginPath(); ctx.moveTo(bx, 110); ctx.lineTo(bx + 60, 110 - bh); ctx.lineTo(bx + 120, 110); ctx.fill(); }
     // 보드 두께
-    const [lx, ly] = iso(0, 8), [bx, by] = iso(8, 8), [rx, ry] = iso(8, 0), T = 14;
+    const [lx, ly] = iso(0, GY), [bx, by] = iso(GX, GY), [rx, ry] = iso(GX, 0), T = 14;
     ctx.fillStyle = th.l; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(bx, by + T); ctx.lineTo(lx, ly + T); ctx.fill();
     ctx.fillStyle = th.r; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + T); ctx.lineTo(bx, by + T); ctx.fill();
-    for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+    for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) {
+      const [sx, sy] = iso(x, y); if (sy < -TH * 2 || sy > CH + TH || sx < -TW * 2 || sx > CW + TW * 2) continue;
       quad(ctx, x, y); ctx.fillStyle = (x + y) % 2 ? th.alt : th.top; ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,.14)'; ctx.lineWidth = 1; ctx.stroke();
-      if (opts.deploy && y >= 5) { quad(ctx, x, y); ctx.fillStyle = 'rgba(90,170,255,.38)'; ctx.fill(); }
+      if (opts.deploy && inForm(x, y)) { quad(ctx, x, y); ctx.fillStyle = 'rgba(90,170,255,.38)'; ctx.fill(); }
     }
     if (opts.hl) for (const [x, y, c] of opts.hl) { quad(ctx, x, y); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.stroke(); }
   }
@@ -116,7 +126,7 @@ export class Renderer {
   frame(S, tt, o = {}) {
     const ctx = this.ctx; ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (this.shake > 0) { ctx.translate((Math.random() - .5) * this.shake, (Math.random() - .5) * this.shake); this.shake *= 0.9; if (this.shake < .3) this.shake = 0; }
-    this.drawBoard(o);
+    this.cam(S, o, tt); this.drawBoard(o);
     const items = [];
     for (const p of this.props) items.push({ z: p.x + p.y + 1, f: () => this.drawProp(p) });
     for (const u of S.units) items.push({ z: u.fx + u.fy + 1 + (u.state === 'dead' ? -0.4 : 0), f: () => this.drawUnit(u, tt) });

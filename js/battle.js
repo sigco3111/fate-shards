@@ -1,5 +1,5 @@
 // 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
-import { GRID, CLS, ENEMY, lvMult, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
+import { GX, GY, CLS, ENEMY, lvMult, enemyMult, REGIONS, STAGES_PER_REGION } from './data.js';
 
 let UID = 1;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -30,12 +30,13 @@ export function enemyUnit(kind, p, x, y, boss = 0) {
 export function buildWaves(r, s) {
   const reg = REGIONS[r], p = r * STAGES_PER_REGION + s, boss = s === STAGES_PER_REGION - 1;
   const rnd = mulberry(r * 97 + s * 13 + 5);
-  const waves = [], nW = boss ? 2 : (s < 3 ? 2 : 3);
+  const waves = [], nW = Math.min(36, 3 + Math.floor(p * 0.3)) + (boss ? 2 : 0);
   for (let w = 0; w < nW; w++) {
-    const last = w === nW - 1, cnt = Math.min(8, 3 + Math.floor(p / 14) + (last ? 1 : 0) + (boss && last ? -1 : 0));
+    const last = w === nW - 1, mid = boss && w === Math.floor(nW / 2), cnt = Math.min(10, 3 + Math.floor(p / 16) + Math.floor(w / 8) + (last ? 1 : 0));
     const list = [];
     for (let i = 0; i < cnt; i++) list.push({ kind: reg.pool[Math.floor(rnd() * reg.pool.length)], boss: 0 });
-    if (boss && last) { list.unshift({ kind: reg.boss[0], boss: reg.boss[1] }); }
+    if (boss && last) list.unshift({ kind: reg.boss[0], boss: reg.boss[1] });
+    else if (mid || (w > 0 && w % 10 === 9)) list.unshift({ kind: reg.boss[0], boss: Math.max(0.6, reg.boss[1] * 0.55) });
     waves.push(list);
   }
   return { waves, p, boss };
@@ -46,17 +47,17 @@ export class Battle {
   constructor(allies, stageInfo, opts = {}) {
     this.units = allies.slice(); this.fx = []; this.proj = []; this.pop = []; this.t = 0; this.wave = -1; this.waves = stageInfo.waves; this.p = stageInfo.p; this.boss = stageInfo.boss;
     this.result = null; this.kills = 0; this.sfx = []; this.opts = opts; this.waveDelay = 0.6; this.log = [];
-    this.occ = Array.from({ length: GRID }, () => Array(GRID).fill(null));
-    for (const u of this.units) this.occ[u.y][u.x] = u;
+    this.occ = Array.from({ length: GY }, () => Array(GX).fill(null));
+    for (const u of this.units) { this.occ[u.y][u.x] = u; u.hx = u.x; u.hy = u.y; }
     this.rand = mulberry(opts.seed || 1234);
   }
   get allies() { return this.units.filter(u => u.team === 'a' && !u.dead); }
   get enemies() { return this.units.filter(u => u.team === 'e' && !u.dead); }
   spawnWave() {
     this.wave++; const list = this.waves[this.wave]; const cells = [];
-    for (let y = 0; y < 3; y++) for (let x = 0; x < GRID; x++) cells.push([x, y]);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < GX; x++) cells.push([x, y]);
     // 중앙 우선 배치
-    cells.sort((a, b) => (a[1] - b[1]) * 0.6 + Math.abs(a[0] - 3.5) * 0.3 + this.rand() * 1.2 - ((b[1] - a[1]) * 0.6 + Math.abs(b[0] - 3.5) * 0.3 + this.rand() * 1.2));
+    cells.sort((a, b) => (a[1] - b[1]) * 0.6 + Math.abs(a[0] - 2.5) * 0.3 + this.rand() * 1.2 - ((b[1] - a[1]) * 0.6 + Math.abs(b[0] - 2.5) * 0.3 + this.rand() * 1.2));
     const used = [];
     for (const e of list) {
       let c = cells.find(([x, y]) => !this.occ[y][x] && !used.includes(x + ',' + y)); if (!c) break;
@@ -82,7 +83,7 @@ export class Battle {
     if (this.announce) { this.announce.t += dt; if (this.announce.t > 1.6) this.announce = null; }
     if (this.wave >= 0 && this.enemies.length === 0 && this.wave >= this.waves.length - 1 && this.pendingEnemies() === 0) { this.result = 'win'; }
     if (this.allies.filter(u => !u.summon).length === 0 && this.wave >= 0) this.result = 'lose';
-    if (this.t > 240 && !this.result) this.result = 'lose';
+    if (this.t > 200 + this.waves.length * 30 && !this.result) this.result = 'lose';
   }
   pendingEnemies() { return 0; }
   statMul(u, stat) { let m = 1; for (const b of u.buffs) if (b.stat === stat) m += b.v; return m; }
@@ -142,7 +143,7 @@ export class Battle {
     return best;
   }
   think(u) {
-    const foes = this.foes(u); if (!foes.length) return;
+    const foes = this.foes(u); if (!foes.length) { if (u.team === 'a' && u.hx !== undefined && (u.x !== u.hx || u.y !== u.hy) && !u.summon) this.stepToward(u, { x: u.hx, y: u.hy }); return; }
     const m = u.macro;
     // 규칙: 후퇴
     let retreat = u.retreat > 0, skillnow = false;
@@ -166,7 +167,7 @@ export class Battle {
     if (m.stance === 'hold') return;
     this.stepToward(u, tgt);
   }
-  freeCell(x, y) { return x >= 0 && y >= 0 && x < GRID && y < GRID && !this.occ[y][x]; }
+  freeCell(x, y) { return x >= 0 && y >= 0 && x < GX && y < GY && !this.occ[y][x]; }
   beginMove(u, nx, ny) {
     this.occ[ny][nx] = u; u.sx = u.x; u.sy = u.y; u.tx = nx; u.ty = ny; u.state = 'move'; u.mt = 0; const dd = Math.hypot(nx - u.x, ny - u.y);
     u.mdur = dd / (u.mv * this.statMul(u, 'spd')); u.st = 0;

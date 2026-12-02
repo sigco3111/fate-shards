@@ -1,5 +1,8 @@
 // 운명의 파편 - 데이터 (클래스, 적, 지역, 성장 공식)
-export const GRID = 8;
+export const GX = 6, GY = 16;   // 차선 6 x 길이 16 (넓은 맵)
+export const FORM_COLS = 3, FORM_ROWS = 4;
+export const inForm = (x, y) => x >= 1 && x <= 4 && y >= GY - 4 && y <= GY - 2;  // 3열 x 4행 진형
+export const formCells = () => { const a = []; for (let y = GY - 4; y <= GY - 2; y++) for (let x = 1; x <= 4; x++) a.push([x, y]); return a; };
 export const SKILL_TXT = {};
 // id: 스프라이트 id. role: 전열/근접/원거리/마법/치유/지원/암살
 // skill.k: dmg(단일/범위) heal shield buff taunt dash summon multi chain exec drain stunaoe poison
@@ -112,5 +115,5 @@ export const lvMult = lv => 1 + 0.14 * (lv - 1);
 export const lvCost = lv => Math.round(14 * Math.pow(lv, 1.4));
 export const power = (r, s) => r * STAGES_PER_REGION + s;
 export const enemyMult = p => 1 + 0.06 * p + 0.0003 * p * p;
-export const stageReward = (p, first) => Math.round((60 + 22 * p) * (first ? 2.2 : 1));
+export const stageReward = (p, first, nW = 3) => Math.round((60 + 22 * p) * (first ? 2.2 : 1) * Math.max(1, nW / 3));
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
