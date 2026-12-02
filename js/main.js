@@ -70,11 +70,38 @@ function renderHub() {
   if (tab === 'map') renderMap(); else if (tab === 'form') renderForm(); else if (tab === 'hire') renderHire(); else renderUnits();
   persist();
 }
+// 월드맵: 큰 이미지 위의 지역 거점(스크롤/드래그로 이동). 좌표는 이미지 대비 비율(설계값)
+let mapMode = 'world', mapScroll = null;
+const NODES = [[.19,.75],[.40,.46],[.19,.46],[.19,.23],[.36,.12],[.45,.27],[.28,.36],[.55,.40],[.87,.41],[.65,.32],[.63,.61],[.71,.11],[.85,.25],[.90,.065]];
+function worldMap(nr, ns) {
+  const W = 1000, Hh = 750; const sc = h('div', { class: 'wmap' }); const inner = h('div', { class: 'wmi', style: `width:${W}px;height:${Hh}px` });
+  REGIONS.forEach((reg, r) => {
+    const unlocked = r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0); const done = Array.from({ length: 8 }, (_, i) => G.clear[r + '-' + i] ? 1 : 0).reduce((a, b) => a + b, 0);
+    const [fx, fy] = NODES[r];
+    inner.append(h('div', { class: 'wn' + (unlocked ? '' : ' lock') + (done === 8 ? ' done' : '') + (r === nr ? ' cur' : '') + (selRegion === r ? ' sel' : ''), style: `left:${fx * W}px;top:${fy * Hh}px`, onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; mapScroll = [sc.scrollLeft, sc.scrollTop]; renderHub(); } } },
+      h('b', {}, unlocked ? r + 1 : '🔒'), h('span', {}, reg.ko), unlocked ? h('small', {}, `${done}/8`) : null));
+  });
+  sc.append(inner); content.append(h('div', { class: 'wmwrap' }, sc));
+  requestAnimationFrame(() => { if (mapScroll) sc.scrollTo(mapScroll[0], mapScroll[1]); else { const [fx, fy] = NODES[Math.min(13, nr)]; sc.scrollTo(fx * W - sc.clientWidth / 2, fy * Hh - sc.clientHeight / 2); } });
+  let d = null; sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') d = [e.clientX, e.clientY, sc.scrollLeft, sc.scrollTop]; });
+  window.addEventListener('pointermove', e => { if (d && sc.isConnected) { sc.scrollLeft = d[2] - (e.clientX - d[0]); sc.scrollTop = d[3] - (e.clientY - d[1]); } });
+  window.addEventListener('pointerup', () => { d = null; });
+  const r = selRegion;
+  if (r >= 0 && r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0)) {
+    const box = h('div', { class: 'region' }); box.append(h('div', { class: 'rh' }, h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${REGIONS[r].ko}`)));
+    const g = h('div', { class: 'stages' });
+    for (let s2 = 0; s2 < 8; s2++) { const ok = G.clear[r + '-' + s2], isCur = r === nr && s2 === ns, lock = !SV.isUnlocked(G, r, s2);
+      g.append(h('div', { class: 'st' + (ok ? ' done' : '') + (s2 === 7 ? ' boss' : '') + (lock ? ' lock' : '') + (isCur ? ' cur' : ''), onclick: () => startStage(r, s2) }, `${r + 1}-${s2 + 1}`, h('small', {}, s2 === 7 ? '보스' : ok ? '클리어' : '전투'))); }
+    box.append(g); content.append(box);
+  } else content.append(h('div', { class: 'hint', style: 'text-align:center;margin:6px 0' }, '거점을 눌러 지역을 선택하세요. 지도는 드래그해서 움직여요.'));
+}
 // 모험 지도
 function renderMap() {
   const [nr, ns] = SV.nextStage(G); const cl = SV.clearedCount(G);
   content.append(h('div', { class: 'panel' }, h('div', { class: 'hint' }, `클리어 ${cl}/112 · 편성 가능 ${partyMax()}명 · 스테이지를 누르면 편성 확인 후 전투를 시작해요. 지역은 순서대로 열려요.`)));
-  REGIONS.forEach((reg, r) => {
+  content.append(h('div', { class: 'mrow', style: 'justify-content:flex-end;margin:0 0 6px' }, h('button', { class: 'btn sm', onclick: () => { mapMode = mapMode === 'world' ? 'list' : 'world'; renderHub(); } }, mapMode === 'world' ? '목록으로 보기' : '월드맵으로 보기')));
+  if (mapMode === 'world') worldMap(nr, ns);
+  else REGIONS.forEach((reg, r) => {
     const unlocked = r * 8 <= nr * 8 + ns && SV.isUnlocked(G, r, 0); const done = Array.from({ length: 8 }, (_, s) => G.clear[r + '-' + s] ? 1 : 0).reduce((a, b) => a + b, 0);
     const box = h('div', { class: 'region' + (unlocked ? '' : ' locked') });
     box.append(h('div', { class: 'rh', onclick: () => { if (unlocked) { selRegion = selRegion === r ? -1 : r; renderHub(); } } }, h('div', { class: 'n' }, r + 1), h('div', { class: 'nm' }, `지역 ${r + 1} · ${reg.ko}`), h('div', { class: 'pr' }, unlocked ? `${done}/8` : '🔒')));
