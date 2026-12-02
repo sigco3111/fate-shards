@@ -213,3 +213,6 @@ body.big .content{zoom:1.15}.top .btn:first-of-type{}
 #title{background:linear-gradient(rgba(5,8,20,.15),rgba(5,8,20,.55)),#070a14 url(../assets/bg/title.jpg) center/cover no-repeat;image-rendering:auto}
 
 .content.hirebg{background:linear-gradient(rgba(5,8,20,.5),rgba(5,8,20,.82)),#070a14 url(../assets/bg/hire.jpg) center top/cover no-repeat}
+
+.rumor{margin:0 0 10px;padding:10px 12px;border:1px solid #2c2418;background:rgba(16,12,8,.6);color:#d9c08a;font-size:13px;line-height:1.5}
+.rumor .who{opacity:.6;font-size:11px}
