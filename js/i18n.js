@@ -26,7 +26,7 @@ const EN = {
 '에셋: LuizMelo, UnitForge, Cole Foster(Voxel Dungeon), OpenGameArt 닌자 팩 (모두 CC0). 전투 배경과 월드맵은 이미지 생성 도구로 제작': 'Assets: LuizMelo, UnitForge, Cole Foster (Voxel Dungeon), OpenGameArt ninja pack (all CC0). Battle backgrounds and world map were made with image generation tools',
 // ── 허브
 '모험': 'Adventure', '편성': 'Formation', '부대': 'Units', '고용소': 'Tavern',
-'소리 켜기/끄기': 'Sound on/off', '소리 끔': 'Sound Off', '소리 켬': 'Sound On',
+'소리 켜기/끄기': 'Sound on/off', '소리 끔': 'Muted', '소리 켬': 'Sound',
 '글자 크게/작게': 'Text size', '가-': 'A-', '가+': 'A+',
 '건너뛰기': 'Skip', '시작하기': 'Start', '다음': 'Next',
 '월드맵의 거점을 눌러 지역을 고르고, 스테이지를 누르면 전투가 시작돼요. 전투는 자동으로 진행돼요.': 'Tap a node on the world map to pick a region, then tap a stage to start a battle. Battles run automatically.',
@@ -167,7 +167,7 @@ Object.assign(EN, {
 });
 Object.assign(EN, {
 // ── 전투 화면
-'전투 속도 {k}배': 'Battle speed x{k}', '반복': 'Repeat', '포기': 'Give Up',
+'전투 속도 {k}배': 'Battle speed x{k}', '반복': 'Repeat', '포기': 'Quit',
 '가이드': 'Guides', '해제': 'Release', '제자리': 'Hold', '돌격': 'Charge', '거리': 'Kite',
 '남은 소모품이 없어요': 'No consumables left',
 '{name} 사용': 'Used {name}',

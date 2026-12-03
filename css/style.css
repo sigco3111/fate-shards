@@ -161,6 +161,14 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 
 .sk.noreson{opacity:.55}.sk.noreson span::after{content:' (공명 부족)';font-size:9px}
 body.en .sk.noreson span::after{content:' (low resonance)'}
+body.en .top{padding-left:10px;padding-right:10px}
+body.en .top .t{font-size:12px;letter-spacing:0}
+body.en .top .btn,body.en .top button{padding:0 3px;font-size:10px}
+body.en .top .odd{font-size:12px}
+body.en .hud .t{font-size:12px}
+body.en .hud .w{font-size:10px}
+body.en .hud button{padding:0 3px;min-width:28px;font-size:11px}
+body.en #title .sub{max-width:300px;text-align:center}
 .ebar{position:relative;height:16px;margin:4px 8px;background:#0b1424;border:1px solid #3a5a8a}.ebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#5fb8ff,#2f7fd8)}.ebar span{position:relative;display:block;text-align:center;font-size:11px;line-height:16px;color:#fff}
 .mrow select{max-width:62vw;min-width:0}
 [data-pot]::after{content:' x' attr(data-n)}
@@ -206,7 +214,7 @@ body.en .sk.noreson span::after{content:' (low resonance)'}
 @media(max-width:400px){.uc .un{font-size:10px}}
 body.big .content{zoom:1.15}.top .btn:first-of-type{}
 .top .t{margin-right:auto}
-.top{gap:4px}.top .t{white-space:nowrap;overflow:hidden;text-overflow:clip;min-width:0;flex:1}.top .btn,.top button{white-space:nowrap;flex:none;min-width:0}
+.top{gap:4px}.top .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.top .btn,.top button{white-space:nowrap;flex:none;min-width:0}
 @media(max-width:400px){.top .t{font-size:14px}.top .btn,.top button{padding:0 6px;font-size:12px}.top>div:last-child{white-space:nowrap;font-size:13px;flex:none}}
 #result .btns{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center}#result .btns .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}#result .rs{margin:2px 0 6px;color:#9fb0d8}
 @media(max-width:340px){.top{gap:2px;padding-left:6px;padding-right:6px}.top .t{font-size:12px}.top .btn,.top button{padding:0 2px;font-size:11px;min-width:0}.top>div:last-child{font-size:11px}}
