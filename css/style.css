@@ -160,6 +160,7 @@ select{background:#10161f;border:2px solid #c8d0dc;border-radius:0;color:#fff}
 .cmds button.on{border-image-source:url(../assets/ui/dbl.png)}
 
 .sk.noreson{opacity:.55}.sk.noreson span::after{content:' (공명 부족)';font-size:9px}
+body.en .sk.noreson span::after{content:' (low resonance)'}
 .ebar{position:relative;height:16px;margin:4px 8px;background:#0b1424;border:1px solid #3a5a8a}.ebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#5fb8ff,#2f7fd8)}.ebar span{position:relative;display:block;text-align:center;font-size:11px;line-height:16px;color:#fff}
 .mrow select{max-width:62vw;min-width:0}
 [data-pot]::after{content:' x' attr(data-n)}

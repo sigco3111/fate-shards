@@ -138,8 +138,8 @@ export const enemyMult = p => ENEMY_HPX * (1 + 0.06 * p + 0.00012 * p * p) * (1 
 export const enemyAtkMult = p => enemyMult(p) / ENEMY_HPX * ENEMY_ATX * (1 + (globalThis.EA ?? 0.15) * ((p % 8) >= 2 && (p % 8) <= 5 ? 1 : 0) * Math.max(0, Math.min(1, (p - 6) / 6)) * Math.max(0, Math.min(1, (60 - p) / 20))) * (1 + (globalThis.LATE ?? 0.2) * Math.max(0, Math.min(31, p - 80)) / 31); // 후반 적 공격력 램프(22:25, p80→p111에서 0→LATE). HP에는 미적용
 export const stageReward = (p, first, nW = 3) => { const K = globalThis.RWD ?? 1, w = Math.max(1, nW / 3), f = 1 - (0.03 + 0.25 * Math.min(1, p / 90)) * K; return Math.round((60 + 26 * p) * (first ? 2.2 - 0.1 * K : 1) * Math.pow(w, 1 - 0.2 * K) * f); }; // RWD=K: 오드 감소 강도(12/3 05:55 사용자 요청), 0=원래값
 export const maxParty = cleared => Math.min(8, 4 + Math.floor(cleared / 14) + (cleared >= 8 ? 1 : 0));
-// 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기
-for (const c of CLASSES) if (['힐러', '알케미스트', '클레릭', '프리스트'].includes(c.ko)) c.sk.d += ' · 패시브: 공명 모으기';
+// 공명 모으기 패시브(살아 있으면 부대 공명 회복 +0.9/초): 설명에 표기. gather 플래그는 i18n 접미어 표시용
+for (const c of CLASSES) if (['힐러', '알케미스트', '클레릭', '프리스트'].includes(c.ko)) c.sk.gather = 1;
 
 // 스탯 파생 (원작식): 물리 직업은 Att, 마법/치유/지원 직업은 Mag를 주 공격력으로 사용. M-Def 상한 95%.
 export const MAG_ROLES = new Set(['마법', '치유', '지원']);
@@ -156,7 +156,7 @@ export function derive(def, m, lv, enemy) {
 // 글로벌 쿨타임: 같은 그룹의 대형 스킬은 한 부대에서 동시에(2.5초 내) 연속 시전할 수 없음
 export const GCD_GROUPS = { '화염 폭풍': 'bigA', '포격': 'bigA', '성광': 'bigA', '연쇄 번개': 'bigA', '저격': 'bigA', '해골 소환': 'sum', '정령 소환': 'sum', '수호의 빛': 'sup', '가호': 'sup', '축복': 'sup', '왕의 호령': 'sup', '메테오': 'bigA', '신의 은총': 'sup' };
 export const GCD_TIME = 2.5;
-for (const c of CLASSES) if (GCD_GROUPS[c.sk.n]) { c.sk.g = GCD_GROUPS[c.sk.n]; c.sk.d += ' · 같은 그룹 스킬과 글로벌 쿨타임 공유'; }
+for (const c of CLASSES) if (GCD_GROUPS[c.sk.n]) c.sk.g = GCD_GROUPS[c.sk.n];
 // 전직 해금 조건 (원작 클래스별 필요 레벨, 출처: steamah.com 해금 레벨표). 이 게임의 최대 레벨(99)에 맞춰 절반(올림)으로 환산.
 // 원작의 "힐러로 시작하지 않은 경우" 추가 조건(솔져 10, 아처 8, 시프 8)은 힐러 기본 지급이라 제외.
 export const REQ_SCALE = 0.5;

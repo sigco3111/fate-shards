@@ -1,5 +1,6 @@
 // 전투 시뮬레이션 (DOM 없음: 노드에서 밸런스 테스트 가능)
 import { PFX } from './pfxmeta.js';
+import { T } from './i18n.js';
 import { applyEquip } from './items.js';
 import { COND, ensureSlots, defaultSlots } from './macro.js';
 import { GX, GY, GCD_TIME, CLS, CLASSES, skillsFor, ENEMY, lvMult, derive, DEF_CAP, enemyMult, enemyAtkMult, REGIONS, STAGES_PER_REGION } from './data.js';
@@ -101,7 +102,7 @@ export class Battle {
       this.units.push(u); this.occ[c[1]][c[0]] = u;
       this.fx.push({ n: 'teleport', x: c[0], y: c[1], t: 0, s: 1, z: 10 });
     }
-    this.sfx.push('wave'); this.announce = { t: 0, txt: this.boss && this.wave === this.waves.length - 1 ? '보스 출현!' : `웨이브 ${this.wave + 1}/${this.waves.length}` };
+    this.sfx.push('wave'); this.announce = { t: 0, txt: this.boss && this.wave === this.waves.length - 1 ? T('보스 출현!') : T('웨이브 {w}/{n}', { w: this.wave + 1, n: this.waves.length }) };
   }
   update(dt) {
     if (this.result) return;
@@ -134,10 +135,10 @@ export class Battle {
     if (u.spawnT > 0) { u.spawnT -= dt; return; }
     if (u.life) { u.life -= dt; if (u.life <= 0) { this.kill(u, null, true); return; } }
     if (u.tr && u.tr.length && u.team === 'e') {
-      if (u.tr.includes('enrage') && !u.enr && u.hp < u.maxhp * 0.35) { u.enr = 1; u.atk *= 1.5; u.mag *= 1.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: '분노!', c: '#ff7a5a', ox: 0 }); this.pfx('status-rage', u.x, u.y, 1, null); this.sfx.push('rage'); }
+      if (u.tr.includes('enrage') && !u.enr && u.hp < u.maxhp * 0.35) { u.enr = 1; u.atk *= 1.5; u.mag *= 1.5; this.pop.push({ x: u.x, y: u.y, t: 0, txt: T('분노!'), c: '#ff7a5a', ox: 0 }); this.pfx('status-rage', u.x, u.y, 1, null); this.sfx.push('rage'); }
       if (u.tr.includes('charge')) { if (u.chg == null) { u.chg = 2.5; u.mv0 = u.mv; u.mv *= 2.2; } else if (u.chg > 0 && (u.chg -= dt) <= 0) u.mv = u.mv0; }
       if (u.tr.includes('regen') && u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt);
-      if (u.hidden && this.allies.some(a => dist(a, u) <= 2.4)) { u.hidden = false; this.pfx('arcane-blink-in', u.x, u.y, 0.7, null); this.pop.push({ x: u.x, y: u.y, t: 0, txt: '은신 해제', c: '#ffd0ff', ox: 0 }); }
+      if (u.hidden && this.allies.some(a => dist(a, u) <= 2.4)) { u.hidden = false; this.pfx('arcane-blink-in', u.x, u.y, 0.7, null); this.pop.push({ x: u.x, y: u.y, t: 0, txt: T('은신 해제'), c: '#ffd0ff', ox: 0 }); }
       if (u.tr.includes('summoner') && (u.sumT -= dt) <= 0 && this.allies.length) { u.sumT = 11; this.summonFor(u); }
     }
     if (u.shieldT > 0) { u.shieldT -= dt; if (u.shieldT <= 0) u.shield = 0; }
@@ -203,7 +204,7 @@ export class Battle {
   summonFor(u) {
     let n = 0; for (let dy = -2; dy <= 2 && n < 2; dy++) for (let dx = -2; dx <= 2 && n < 2; dx++) { const cx = u.x + dx, cy = u.y + dy; if (!this.freeCell(cx, cy)) continue;
       const m = enemyUnit(Math.random() < 0.5 ? 'skeleton' : 'rat', this.p, cx, cy, 0); m.maxhp = Math.round(m.maxhp * 0.6); m.hp = m.maxhp; m.spawnT = 0.4; m.face = 1; m.tr = []; this.units.push(m); this.occ[cy][cx] = m; this.pfx('arcane-magic-circle-cast', cx, cy, 0.6, null); n++; }
-    this.pop.push({ x: u.x, y: u.y, t: 0, txt: '소환!', c: '#ffb0ff', ox: 0 });
+    this.pop.push({ x: u.x, y: u.y, t: 0, txt: T('소환!'), c: '#ffb0ff', ox: 0 });
   }
   castIdx(u, foes, i) {
     if (!u.skl || !u.skl[i]) return false; if (i === 0) return u.cdS <= 0 && this.trySkill(u, foes);
@@ -297,8 +298,8 @@ export class Battle {
   hurt(t, raw, src, o = {}) {
     if (t.dead) return 0;
     const magic = !!(src && src.isMag), df = (magic ? t.mdef : t.def) * this.statMul(t, 'def') * (src && src.pas ? 1 - Math.min(0.8, src.pas.ign) : 1);
-    if (!o.pure && !o.dot && t.speed > 1 && this.rand() < Math.min(0.25, (t.speed - 1) * 0.5)) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '회피', c: '#cfe8ff', ox: 0 }); return 0; }
-    if (magic && t.tr && t.tr.includes('magnull') && !o.pure) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: '무효', c: '#aab', ox: 0 }); return 0; }
+    if (!o.pure && !o.dot && t.speed > 1 && this.rand() < Math.min(0.25, (t.speed - 1) * 0.5)) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: T('회피'), c: '#cfe8ff', ox: 0 }); return 0; }
+    if (magic && t.tr && t.tr.includes('magnull') && !o.pure) { this.pop.push({ x: t.x, y: t.y, t: 0, txt: T('무효'), c: '#aab', ox: 0 }); return 0; }
     let dmg = o.pure ? raw : raw * Math.max(1 - DEF_CAP, 100 / (100 + df * 3));
     let crit = false; if (!o.dot && !o.noCrit && src && this.rand() < (src.crit || 0.08)) { dmg *= 1.5; crit = true; }
     if (!o.dot && !o.pure) dmg *= 0.92 + this.rand() * 0.16;   // 피해 편차 ±8% (추정)
@@ -309,7 +310,7 @@ export class Battle {
     this.sfx.push('hit');
     if (!o.noFx) this.hitFx(t, src, o, crit, sh0 > 0 && dmg <= 0);
     if (magic && t.tr && t.tr.includes('reflect') && !o.reflect && src && !src.dead && dmg > 0) this.hurt(src, dmg * 0.3, t, { pure: true, noFx: true, noCrit: true, reflect: true });
-    if (t.hp <= 0 && t.tr && t.tr.includes('revive') && !t.revived) { t.revived = true; t.hp = Math.round(t.maxhp * 0.4); this.pfx('holy-heal', t.x, t.y, 0.9, null); this.pop.push({ x: t.x, y: t.y, t: 0, txt: '부활!', c: '#ffe066', ox: 0 }); return dmg; }
+    if (t.hp <= 0 && t.tr && t.tr.includes('revive') && !t.revived) { t.revived = true; t.hp = Math.round(t.maxhp * 0.4); this.pfx('holy-heal', t.x, t.y, 0.9, null); this.pop.push({ x: t.x, y: t.y, t: 0, txt: T('부활!'), c: '#ffe066', ox: 0 }); return dmg; }
     if (t.hp <= 0) this.kill(t, src); return dmg;
   }
   kill(t, src, silent) {
@@ -350,7 +351,7 @@ export class Battle {
     const s = u.sk, fr = this.friends(u);
     const ec = u.team === 'a' ? resonCost(s) : 0; if (u.team === 'a' && s.g && this.gcd[s.g] > 0) return false;
     if (this.reson < ec) { u.noReson = true; return false; } u.noReson = false;
-    const castAt = (fn, tgt) => { this.reson -= ec; if (u.team === 'a' && s.g) this.gcd[s.g] = GCD_TIME; u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: s.n, c: '#a8d8ff', ox: 0, skill: true }); return true; };
+    const castAt = (fn, tgt) => { this.reson -= ec; if (u.team === 'a' && s.g) this.gcd[s.g] = GCD_TIME; u.cdS = s.cd; u.state = 'atk'; u.st = 0; u.atkDur = 0.55; if (tgt) this.faceTo(u, tgt); u.pend = { at: 0.28, fn }; u.castFlash = 0.5; this.sfx.push('skill'); this.pop.push({ x: u.x, y: u.y, t: 0, txt: T(s.n), c: '#a8d8ff', ox: 0, skill: true }); return true; };
     const K = s.k;
     if (K === 'heal') { const a = (u.slotTgt && u.slotTgt.team === u.team && !u.slotTgt.dead && u.slotTgt.hp < u.slotTgt.maxhp) ? u.slotTgt : fr.filter(x => x.hp / x.maxhp < 0.85).sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; if (!a) return false; if (dist(u, a) > u.rng + 1) return false; return castAt(() => { this.heal(a, a.maxhp * s.m, u); this.addFx(s.fx, a.x, a.y, 1, 15, u); }, a); }
     if (K === 'healall') { if (!fr.some(x => x.hp / x.maxhp < 0.8)) return false; return castAt(() => { for (const a of fr) { this.heal(a, a.maxhp * s.m, u); this.addFx(s.fx, a.x, a.y, 0.8, 15, u); } }); }
@@ -366,12 +367,12 @@ export class Battle {
         su.maxhp = Math.round(base.hp * 1.4 * mm); su.hp = su.maxhp; su.atk = base.atk * 1.6 * mm; su.face = u.face; su.spawnT = 0.3; this.units.push(su); this.occ[cy][cx] = su; this.addFx(s.fx, cx, cy, 0.8);
       } }); }
     if (K === 'gather') return castAt(() => { this.reson = Math.min(this.resonMax, this.reson + s.v); this.addFx(s.fx, u.x, u.y, 0.9, 15, u); });
-    if (K === 'search') { if (!this.enemies.some(e => e.hidden)) return false; return castAt(() => { for (const e of this.enemies) if (e.hidden) { e.hidden = false; this.pop.push({ x: e.x, y: e.y, t: 0, txt: '발각!', c: '#ffd0ff', ox: 0 }); } this.addFx(s.fx, u.x, u.y, 1, 15, u); }); }
+    if (K === 'search') { if (!this.enemies.some(e => e.hidden)) return false; return castAt(() => { for (const e of this.enemies) if (e.hidden) { e.hidden = false; this.pop.push({ x: e.x, y: e.y, t: 0, txt: T('발각!'), c: '#ffd0ff', ox: 0 }); } this.addFx(s.fx, u.x, u.y, 1, 15, u); }); }
     if (K === 'debuff' || K === 'mine' || K === 'firetile') {
       const t0 = this.pickTarget(u, foes); if (!t0) return false; if (dist(u, t0) > u.rng + 2) return false;
       return castAt(() => {
         if (t0.dead) return;
-        if (K === 'debuff') for (const e of this.inRadius(t0, this.foes(u), s.r || 0.1)) { e.buffs.push({ stat: s.stat, v: -s.v, t: s.dur }); this.addFx(s.fx, e.x, e.y, 0.6, 15, u); this.pop.push({ x: e.x, y: e.y, t: 0, txt: '약화', c: '#d6b0ff', ox: 0 }); }
+        if (K === 'debuff') for (const e of this.inRadius(t0, this.foes(u), s.r || 0.1)) { e.buffs.push({ stat: s.stat, v: -s.v, t: s.dur }); this.addFx(s.fx, e.x, e.y, 0.6, 15, u); this.pop.push({ x: e.x, y: e.y, t: 0, txt: T('약화'), c: '#d6b0ff', ox: 0 }); }
         else if (K === 'mine') { this.tiles.push({ kind: 'mine', x: Math.round(t0.x), y: Math.round(t0.y), r: s.r, dmg: this.dmgOf(u, s.m), owner: u, team: u.team, life: 25, fx: s.fx }); }
         else this.tiles.push({ kind: 'fire', x: Math.round(t0.x), y: Math.round(t0.y), r: s.r, dps: u.lv * 1.2 + u.mag * 0.35, owner: u, life: s.dur, tick: 0 });
       }, t0);
